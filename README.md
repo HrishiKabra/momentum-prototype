@@ -2,7 +2,7 @@
 
 Interactive prototype for CMPS 4330 (Human-Computer Interaction), Tulane University, Fall 2026, Team 5.
 
-**Open it:** https://hrishikabra.github.io/momentum-prototype/
+**Open it:** https://hrishikabra.me/momentum-prototype/
 
 Momentum helps college students start assignments rather than just track them: one small first step, private by default, with opt-in peer support.
 
