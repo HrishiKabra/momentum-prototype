@@ -1,0 +1,654 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Momentum Prototype</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#F8F7F4; --card:#FFFFFF; --ink:#1B2440; --ink2:#4B5168; --muted:#6B7085; --line:#E6E3DC;
+  --navy:#1B2440; --lav:#ECE9FB; --lav2:#F4F2FD; --purple:#5B4E9C; --purpleT:#6C5FA8;
+  --mint:#DFF3EC; --mintD:#2F7D63; --mintB:#7ECBB4; --peach:#FBE3D6; --peachD:#A4532F;
+  --sand:#F1EEE7; --sandT:#6B5B2E; --danger:#A23B3B;
+  --page:#2B2D33; --panel:#FFFFFF;
+}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--page);font-family:Inter,system-ui,-apple-system,Segoe UI,sans-serif;color:var(--ink);-webkit-font-smoothing:antialiased}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible,input:focus-visible,textarea:focus-visible,[tabindex]:focus-visible{outline:3px solid #8C7FE0;outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+
+/* ---------- page layout ---------- */
+.stage{min-height:100vh;display:flex;gap:28px;align-items:flex-start;justify-content:center;padding:28px 16px}
+.phone{width:390px;height:844px;flex:0 0 auto;background:#0E0F12;border-radius:56px;padding:12px;box-shadow:0 30px 60px rgba(0,0,0,.45),inset 0 0 0 2px #6D6380}
+.screen{position:relative;width:100%;height:100%;background:var(--bg);border-radius:44px;overflow:hidden;display:flex;flex-direction:column}
+.status{height:46px;flex:0 0 auto;display:flex;align-items:center;justify-content:space-between;padding:0 28px 0 32px;font-weight:700;font-size:14px}
+.island{position:absolute;top:10px;left:50%;transform:translateX(-50%);width:118px;height:32px;background:#0E0F12;border-radius:20px;z-index:5}
+.status .icons{display:flex;gap:5px;align-items:center}
+.status .icons i{display:block;width:6px;height:6px;border-radius:3px;background:var(--ink)}
+.view{flex:1 1 auto;overflow-y:auto;padding:4px 20px 24px;scrollbar-width:none}
+.view::-webkit-scrollbar{display:none}
+.homebar{position:absolute;bottom:8px;left:50%;transform:translateX(-50%);width:132px;height:5px;border-radius:3px;background:var(--ink);z-index:6}
+
+/* ---------- facilitator panel ---------- */
+.panel{width:300px;background:var(--panel);border-radius:18px;padding:18px 18px 14px;font-size:13px;color:var(--ink2)}
+.panel h2{margin:0 0 2px;font-size:15px;color:var(--ink)}
+.panel p{margin:0 0 10px;line-height:1.45}
+.panel h3{margin:14px 0 6px;font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--purpleT)}
+.panel .pbtn{display:block;width:100%;text-align:left;margin:0 0 6px;padding:9px 11px;border:1px solid var(--line);background:#FBFAF8;border-radius:10px;font-size:13px}
+.panel .pbtn:hover{background:var(--lav2)}
+.panel .pbtn small{display:block;color:var(--muted);font-size:11.5px;margin-top:1px}
+.panel .pbtn[disabled]{opacity:.45;cursor:not-allowed}
+.panel .note{font-size:11.5px;color:var(--muted);border-top:1px solid var(--line);padding-top:10px;margin-top:12px}
+@media (max-width:760px){.stage{flex-direction:column;align-items:center}.panel{width:390px;max-width:100%}}
+@media (max-width:430px){.stage{padding:0}.phone{width:100vw;height:100svh;border-radius:0;padding:0;box-shadow:none}.screen{border-radius:0}.island,.homebar{display:none}}
+
+/* ---------- shared components ---------- */
+.topbar{display:flex;align-items:center;justify-content:space-between;height:48px;margin:0 -6px 6px}
+.topbar h1{font-size:18px;font-weight:600;margin:0}
+.iconbtn{width:40px;height:40px;border-radius:12px;border:0;background:transparent;display:grid;place-items:center}
+.iconbtn:hover{background:var(--sand)}
+.iconbtn svg{width:22px;height:22px}
+.kicker{font-size:11px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:var(--purpleT)}
+.h-xl{font-size:28px;font-weight:500;letter-spacing:-.01em;margin:4px 0 4px;line-height:1.15}
+.h-lg{font-size:22px;font-weight:600;margin:2px 0 4px;line-height:1.2}
+.sub{color:var(--muted);font-size:14px;margin:0}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:14px 16px}
+.btn{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:52px;border-radius:16px;border:0;font-weight:700;font-size:16px}
+.btn-primary{background:var(--navy);color:#fff;box-shadow:0 8px 18px rgba(27,36,64,.18)}
+.btn-primary[disabled]{background:#C9CBD4;box-shadow:none;cursor:not-allowed}
+.btn-soft{background:var(--lav);color:var(--purple)}
+.btn-ghost{background:#fff;border:1px solid var(--line);color:var(--ink);font-weight:600}
+.btn-text{background:none;border:0;color:var(--purple);font-weight:700;font-size:15px;min-height:44px;width:100%}
+.stack>*+*{margin-top:12px}
+.row{display:flex;align-items:center;gap:10px}
+.between{display:flex;align-items:center;justify-content:space-between}
+.chip{display:inline-flex;align-items:center;gap:6px;border-radius:999px;padding:5px 10px;font-size:12px;font-weight:600;border:1px solid var(--line);background:#fff}
+.chip svg{width:13px;height:13px}
+.tag{font-size:10px;font-weight:800;letter-spacing:.08em;border-radius:6px;padding:3px 6px;border:0}
+.tag.prep{background:var(--sand);color:var(--sandT)}
+.tag.deliv{background:var(--lav);color:var(--purple)}
+.bar{height:8px;border-radius:5px;background:#ECEAE4;overflow:hidden}
+.bar>i{display:block;height:100%;border-radius:5px;background:var(--purpleT);transition:width .5s}
+.bar.mint>i{background:var(--mintB)}
+.bar.peach>i{background:#E7A584}
+.banner{display:flex;gap:10px;align-items:flex-start;background:var(--sand);border-radius:14px;padding:12px 14px;font-size:13.5px;color:#4D452E;line-height:1.4}
+.banner svg{flex:0 0 18px;width:18px;height:18px;margin-top:1px}
+.banner.lav{background:var(--lav2);color:var(--ink2)}
+.banner.mint{background:var(--mint);color:#24584A}
+.field label{display:block;font-size:13px;font-weight:700;margin:0 0 6px}
+.field .hint{font-size:12px;color:var(--muted);margin:6px 2px 0}
+.field .err{font-size:12.5px;color:var(--danger);margin:6px 2px 0;font-weight:600}
+input[type=text],input[type=date],textarea{width:100%;border:1px solid var(--line);background:#fff;border-radius:14px;padding:13px 14px;font:inherit;font-size:15px;color:var(--ink)}
+textarea{resize:none;min-height:84px}
+input.invalid{border:1.5px dashed var(--danger)}
+.seg{display:flex;background:var(--sand);border-radius:12px;padding:4px;gap:4px}
+.seg button{flex:1;border:0;background:transparent;border-radius:9px;padding:9px 4px;font-size:13px;font-weight:600;color:var(--ink2)}
+.seg button[aria-pressed=true]{background:#fff;color:var(--purple);box-shadow:0 1px 3px rgba(0,0,0,.08)}
+.progresssteps{display:flex;gap:6px;margin:2px 0 12px}
+.progresssteps i{flex:1;height:4px;border-radius:2px;background:#E2DFD7}
+.progresssteps i.on{background:var(--purpleT)}
+
+/* tabbar */
+.tabbar{flex:0 0 auto;display:flex;justify-content:space-around;border-top:1px solid var(--line);background:#FCFBF9;padding:8px 6px 24px}
+.tabbar button{border:0;background:none;display:flex;flex-direction:column;align-items:center;gap:3px;font-size:12px;font-weight:600;color:#8A8EA0;min-width:64px;min-height:44px}
+.tabbar button svg{width:24px;height:24px}
+.tabbar button[aria-current=page]{color:var(--purple)}
+
+/* toast & sheet */
+.toast{position:absolute;left:18px;right:18px;bottom:96px;background:var(--navy);color:#fff;border-radius:14px;padding:13px 16px;font-size:14px;display:flex;gap:10px;align-items:center;box-shadow:0 10px 24px rgba(0,0,0,.25);z-index:30;animation:rise .25s ease}
+.toast svg{width:18px;height:18px;flex:0 0 18px}
+@keyframes rise{from{transform:translateY(12px);opacity:0}to{transform:none;opacity:1}}
+.scrim{position:absolute;inset:0;background:rgba(20,22,30,.38);z-index:20;display:flex;align-items:flex-end}
+.sheet{width:100%;background:var(--bg);border-radius:26px 26px 0 0;padding:10px 20px 34px;max-height:88%;overflow-y:auto;animation:sheet .25s ease}
+@keyframes sheet{from{transform:translateY(30px)}to{transform:none}}
+.grab{width:40px;height:5px;border-radius:3px;background:#D5D2CA;margin:0 auto 14px}
+
+/* home */
+.greet{display:flex;justify-content:space-between;align-items:flex-start;margin-top:6px}
+.avatar{width:46px;height:46px;border-radius:15px;background:var(--lav);color:var(--purple);font-weight:800;display:grid;place-items:center;font-size:15px;flex:0 0 auto}
+.momentum{display:flex;gap:16px;align-items:center;background:linear-gradient(120deg,#EEEAFB,#E8F4EF);border:1px solid #E1DEEF;border-radius:22px;padding:16px}
+.ring{position:relative;width:76px;height:76px;flex:0 0 auto}
+.ring svg{width:76px;height:76px;transform:rotate(-90deg)}
+.ring b{position:absolute;inset:0;display:grid;place-items:center;font-size:22px;line-height:1;text-align:center}
+.ring b small{display:block;font-size:10px;font-weight:500;color:var(--muted);margin-top:2px}
+.acard{width:100%;text-align:left;display:flex;gap:12px;align-items:center;background:#fff;border:1px solid var(--line);border-radius:18px;padding:13px 14px}
+.acard:hover{border-color:#D3CFE6}
+.badge{width:46px;height:46px;border-radius:13px;display:grid;place-items:center;font-size:11px;font-weight:800;flex:0 0 auto}
+.b-lav{background:var(--lav);color:var(--purple)} .b-mint{background:var(--mint);color:var(--mintD)} .b-peach{background:var(--peach);color:var(--peachD)} .b-sand{background:var(--sand);color:var(--sandT)}
+.acard .t{font-weight:700;font-size:14.5px}
+.acard .m{font-size:12px;color:var(--muted);margin:2px 0 7px}
+.acard .s{font-size:11.5px;font-weight:600;margin-top:6px}
+.pct{font-weight:700;font-size:13px;white-space:nowrap}
+
+/* steps */
+.steplist{display:flex;flex-direction:column;gap:8px}
+.step{display:flex;gap:12px;align-items:center;background:#fff;border:1px solid var(--line);border-radius:14px;padding:10px 12px}
+.check{width:28px;height:28px;border-radius:8px;border:2px solid #C8C5BD;background:#fff;flex:0 0 auto;display:grid;place-items:center;padding:0}
+.check[aria-checked=true]{background:var(--mintB);border-color:var(--mintB);color:#fff}
+.check svg{width:16px;height:16px}
+.step .lbl{flex:1;font-size:14px;font-weight:600}
+.step.done .lbl{text-decoration:line-through;color:#9A9DAA}
+.step .min{font-size:12px;color:var(--muted);white-space:nowrap}
+.step.next{border-color:#BFB6EE;box-shadow:0 0 0 3px #F0EDFC}
+.secthead{font-size:11px;font-weight:800;letter-spacing:.1em;color:var(--muted);margin:16px 0 8px}
+
+/* add flow */
+.sugg{display:flex;gap:8px;align-items:center;background:#fff;border:1px solid var(--line);border-radius:12px;padding:8px 10px}
+.sugg textarea{flex:1;border:0;padding:2px 2px;font-size:14px;line-height:1.35;border-radius:6px;min-height:0;background:transparent}
+.sugg .min{font-size:12px;color:var(--muted);white-space:nowrap}
+.xbtn{border:0;background:none;width:32px;height:32px;border-radius:8px;color:#8A8EA0;font-size:18px}
+.helper{border:1px dashed #BDB4E8;background:var(--lav2);border-radius:16px;padding:14px}
+.helper .hd{display:flex;gap:8px;align-items:center;font-size:11px;font-weight:800;letter-spacing:.1em;color:var(--purpleT);margin-bottom:8px}
+.helper .hd svg{width:16px;height:16px}
+.loading{display:flex;gap:10px;align-items:center;color:var(--purple);font-weight:600;font-size:14px;padding:6px 0}
+.dots i{display:inline-block;width:7px;height:7px;border-radius:4px;background:var(--purpleT);margin-right:4px;animation:blink 1s infinite}
+.dots i:nth-child(2){animation-delay:.2s}.dots i:nth-child(3){animation-delay:.4s}
+@keyframes blink{0%,100%{opacity:.25}50%{opacity:1}}
+.radio{width:100%;text-align:left;display:flex;gap:12px;align-items:flex-start;background:#fff;border:1.5px solid var(--line);border-radius:16px;padding:14px}
+.radio[aria-checked=true]{border-color:var(--purple);background:#FCFBFF}
+.radio .dot{width:22px;height:22px;border-radius:11px;border:2px solid #BDBACB;flex:0 0 auto;margin-top:1px;display:grid;place-items:center}
+.radio[aria-checked=true] .dot{border-color:var(--purple)}
+.radio[aria-checked=true] .dot:after{content:"";width:11px;height:11px;border-radius:6px;background:var(--purple)}
+.radio .t{font-weight:700;font-size:15px}
+.radio .d{font-size:12.5px;color:var(--muted);margin-top:2px}
+.default{font-size:9.5px;font-weight:800;letter-spacing:.08em;background:var(--mint);color:var(--mintD);border-radius:5px;padding:2px 5px;margin-left:6px;vertical-align:2px}
+.preview{border-radius:14px;background:#fff;border:1px solid var(--line);padding:12px 14px;font-size:13px}
+.preview b{display:block;font-size:11px;letter-spacing:.08em;color:var(--muted);margin-bottom:6px}
+
+/* session */
+.timer{position:relative;width:250px;height:250px;margin:18px auto 10px}
+.timer svg{width:250px;height:250px;transform:rotate(-90deg)}
+.timer .c{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center}
+.timer .c b{font-size:52px;font-weight:800;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+.timer .c span{font-size:13px;color:var(--muted)}
+.together{display:flex;gap:10px;align-items:center;background:#fff;border:1px solid var(--line);border-radius:14px;padding:11px 13px;font-size:13.5px}
+.faces{display:flex}
+.faces i{width:22px;height:22px;border-radius:11px;border:2px solid #fff;background:#D9D5EC;margin-left:-7px}
+.faces i:first-child{margin-left:0;background:#CBE9DE}.faces i:nth-child(3){background:#F5D6C6}
+
+/* group */
+.member{display:flex;align-items:center;gap:10px;padding:7px 0}
+.member .av{width:30px;height:30px;border-radius:15px;background:var(--sand);display:grid;place-items:center;font-size:12px;font-weight:800;flex:0 0 auto}
+.member .nm{width:54px;font-size:13.5px;font-weight:600}
+.member .bar{flex:1}
+.member .p{width:36px;text-align:right;font-size:12.5px;font-weight:700}
+.pending{flex:1;border:1.5px dashed #CFCBC2;border-radius:8px;padding:5px 8px;font-size:12px;color:var(--muted);font-style:italic}
+
+/* challenge */
+.vs{display:flex;gap:10px}
+.vs .card{flex:1;text-align:center;padding:14px 10px}
+.vs .big{font-size:34px;font-weight:800;margin:6px 0 2px}
+.vbar{height:96px;width:30px;margin:8px auto;border-radius:9px;background:#ECEAE4;display:flex;align-items:flex-end;overflow:hidden}
+.vbar i{display:block;width:100%;background:var(--purpleT);border-radius:9px;transition:height .6s}
+.friend{display:flex;align-items:center;gap:12px;background:#fff;border:1px solid var(--line);border-radius:16px;padding:12px 14px}
+.friend .who{flex:1}
+.friend .who b{display:block;font-size:14.5px}
+.friend .who span{font-size:12px;color:var(--muted)}
+.cheer{width:42px;height:42px;border-radius:12px;border:0;background:var(--lav);color:var(--purple);display:grid;place-items:center}
+.cheer[aria-pressed=true]{background:var(--mint);color:var(--mintD)}
+.cheer svg{width:20px;height:20px}
+.complete{text-align:center;padding-top:60px}
+.complete .ok{width:84px;height:84px;border-radius:24px;background:var(--mint);display:grid;place-items:center;margin:0 auto 18px;color:var(--mintD)}
+.complete .ok svg{width:40px;height:40px}
+.welcome-art{position:relative;height:250px;margin:6px 0 4px}
+.wa1{position:absolute;left:18px;top:56px;width:150px;height:96px;background:#fff;border-radius:18px;box-shadow:0 12px 26px rgba(0,0,0,.08);transform:rotate(-6deg);padding:18px 16px}
+.wa1 i{display:block;height:8px;border-radius:4px;background:#E8E6EF;margin:8px 0}
+.wa2{position:absolute;right:16px;top:96px;width:130px;height:96px;background:#EEEBFC;border-radius:18px;box-shadow:0 12px 26px rgba(0,0,0,.08);transform:rotate(5deg);display:flex;align-items:center;justify-content:center;gap:10px;font-weight:800;font-size:28px}
+.logo{width:52px;height:52px;border-radius:15px;background:var(--navy);display:grid;place-items:center;margin:4px auto 0;color:#fff}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+</style>
+</head>
+<body>
+<div class="stage">
+  <div class="phone" aria-label="Momentum app prototype">
+    <div class="screen" id="screen">
+      <div class="island" aria-hidden="true"></div>
+      <div class="status" aria-hidden="true"><span>9:41</span><span class="icons"><i></i><i></i><i></i></span></div>
+      <main class="view" id="view" tabindex="-1"></main>
+      <nav class="tabbar" id="tabbar" aria-label="Main"></nav>
+      <div id="overlay"></div>
+      <div id="toast" aria-live="polite"></div>
+      <div class="homebar" aria-hidden="true"></div>
+    </div>
+  </div>
+
+  <aside class="panel" aria-label="Facilitator controls">
+    <h2>Facilitator controls</h2>
+    <p>Momentum prototype for CMPS 4330, Team 5. These buttons sit outside the phone and stand in for things a real app would detect or receive (Wizard of Oz). Participants should not use them.</p>
+    <h3>Start a task</h3>
+    <button class="pbtn" data-fac="task1">Task 1: Start an avoided essay<small>Home screen; add "Essay" for HIST 2110</small></button>
+    <button class="pbtn" data-fac="task2">Task 2: Nudge a stalled group<small>Opens the MKTG 3010 group pitch</small></button>
+    <button class="pbtn" data-fac="task3">Task 3: Stop reading, start writing<small>Opens the PHIL 3050 reading response</small></button>
+    <h3>Simulate events</h3>
+    <button class="pbtn" data-fac="leave" id="f-leave">Student leaves the app<small>Only during a focus session</small></button>
+    <button class="pbtn" data-fac="skip" id="f-skip">Skip timer ahead 5 minutes<small>Only during a focus session</small></button>
+    <button class="pbtn" data-fac="devstarts" id="f-dev">Dev starts a step<small>Task 2, after a suggestion is sent</small></button>
+    <button class="pbtn" data-fac="accept" id="f-accept">Alex accepts the challenge<small>Task 3, while waiting for Alex</small></button>
+    <button class="pbtn" data-fac="decline" id="f-decline">Alex declines the challenge<small>Task 3, while waiting for Alex</small></button>
+    <h3>Prototype</h3>
+    <button class="pbtn" data-fac="reset">Reset everything<small>Back to the welcome screen with starting data</small></button>
+    <div class="note">All people, courses, and assignments are invented. The step helper and the "working now" counts are scripted, not live. Nothing is saved after you close the page.</div>
+  </aside>
+</div>
+
+<script>
+/* ===================== icons ===================== */
+const I = {
+  back:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>',
+  plus:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>',
+  play:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"><path d="M8 5l11 7-11 7z"/></svg>',
+  pause:'<svg viewBox="0 0 24 24" fill="currentColor"><rect x="7" y="5" width="3.5" height="14" rx="1"/><rect x="13.5" y="5" width="3.5" height="14" rx="1"/></svg>',
+  check:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>',
+  chev:'<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M9 6l6 6-6 6"/></svg>',
+  lock:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="5" y="11" width="14" height="10" rx="2.5"/><path d="M8 11V8a4 4 0 018 0v3"/></svg>',
+  people:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="9" cy="8" r="3.2"/><circle cx="17" cy="9" r="2.6"/><path d="M3 20c.6-3.4 3-5 6-5s5.4 1.6 6 5M15 15.2c2.6-.3 4.8 1 5.4 4.3"/></svg>',
+  home:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M4 11l8-6.5 8 6.5V20a1 1 0 01-1 1h-4.5v-6h-5v6H5a1 1 0 01-1-1z"/></svg>',
+  tasks:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="4.5" y="3.5" width="15" height="17" rx="3"/><path d="M8 9l1.5 1.5L12 8M8 15l1.5 1.5L12 14M14.5 9.5H17M14.5 15.5H17"/></svg>',
+  user:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4-6 8-6s7 2 8 6"/></svg>',
+  spark:'<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2l1.8 5.2L19 9l-5.2 1.8L12 16l-1.8-5.2L5 9l5.2-1.8z"/><path d="M19 15l.9 2.1L22 18l-2.1.9L19 21l-.9-2.1L16 18l2.1-.9z"/></svg>',
+  info:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 7.5v.5" stroke-linecap="round"/></svg>',
+  send:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M21 3L10 14M21 3l-7 18-4-7-7-4z"/></svg>',
+  hand:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 13V5.5a1.5 1.5 0 013 0V11M11 10V4.5a1.5 1.5 0 013 0V11M14 10.5V6a1.5 1.5 0 013 0v7c0 4-2.5 7-6.5 7-2.6 0-4.3-1.3-5.6-3.4L3.5 13.8a1.5 1.5 0 012.4-1.7L8 14"/></svg>',
+  trophy:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M8 4h8v5a4 4 0 01-8 0zM8 6H5a3 3 0 003 4M16 6h3a3 3 0 01-3 4M12 13v4M8.5 20h7M10 17h4"/></svg>',
+  clock:'<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2" stroke-linecap="round"/></svg>',
+  shrink:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 14h6v6M20 10h-6V4M14 10l7-7M3 21l7-7"/></svg>'
+};
+const esc = s => String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+
+/* ===================== data ===================== */
+const COURSE_COUNTS = {'HIST 2110':5,'MKTG 3010':3,'PHIL 3050':4,'BIOL 240':6,'CMPS 2200':7};
+function freshState(){
+  return {
+    screen:'welcome', tab:'home', stack:[], toast:null, sheet:null,
+    defaultVis:'private',
+    assignments:[
+      {id:'pitch', title:'Campaign pitch', course:'MKTG 3010', due:'Sat, Mar 15', dueRel:'Due in 4 days', badge:'b-peach', group:true, vis:'group',
+        members:[{n:'You',p:0},{n:'Dev',p:0},{n:'Lena',p:0},{n:'Chris',pending:true}],
+        suggestion:null, devStarted:false,
+        steps:[{t:'Read client brief',k:'prep',m:20,d:false},{t:'Draft 1 slide each',k:'deliv',m:30,d:false},{t:'Combine slides and rehearse',k:'deliv',m:30,d:false}]},
+      {id:'rawls', title:'Reading response: Rawls ch. 3', course:'PHIL 3050', due:'Thu, Mar 13', dueRel:'Due Thu', badge:'b-lav', vis:'full',
+        steps:[{t:'Read ch. 3 (pp. 52-80)',k:'prep',m:60,d:true},{t:'Annotate 3 key passages',k:'prep',m:30,d:true},{t:'Reread seminar question',k:'prep',m:10,d:true},
+               {t:'Write the outline',k:'deliv',m:30,d:false},{t:'Draft 400 words',k:'deliv',m:30,d:false},{t:'Edit and submit',k:'deliv',m:20,d:false}],
+        challenge:null},
+      {id:'lab', title:'Lab report: enzyme kinetics', course:'BIOL 240', due:'Fri, Mar 14', dueRel:'Due Fri', badge:'b-mint', vis:'status',
+        steps:[{t:'Organize lab notes',k:'prep',m:20,d:true},{t:'Make results figures',k:'deliv',m:30,d:true},{t:'Write methods',k:'deliv',m:25,d:false},{t:'Write discussion',k:'deliv',m:30,d:false},{t:'Proofread and submit',k:'deliv',m:15,d:false}]}
+    ],
+    friends:[
+      {id:'alex', n:'Alex Chen', course:'CMPS 2200', share:'Shares status', status:'Working on it', cheered:false},
+      {id:'dev', n:'Dev Patel', course:'MKTG 3010', share:'Shares progress', status:'2 of 6 steps', cheered:false},
+      {id:'sofia', n:'Sofia Ruiz', course:'HIST 2110', share:'Shares status', status:'Not started', cheered:false}
+    ],
+    draft:null, session:null, current:null, challengeDraft:null
+  };
+}
+let S = freshState();
+const A = id => S.assignments.find(a=>a.id===id);
+const prepSteps = a => a.steps.filter(s=>s.k==='prep');
+const delivSteps = a => a.steps.filter(s=>s.k==='deliv');
+const pctOf = list => list.length? Math.round(100*list.filter(s=>s.d).length/list.length):0;
+const nextStep = a => a.steps.find(s=>!s.d);
+const VIS = {
+  private:{t:'Only me', d:'No one sees this assignment.', prev:'Friends see: nothing. This assignment does not appear for anyone else.', chip:'Only me'},
+  status:{t:'Friends see status', d:'Not started, In progress, or Done.', prev:'Friends see: "In progress". No step names, no times.', chip:'Friends: status'},
+  full:{t:'Friends see full progress', d:'Your progress bar (steps done of total).', prev:'Friends see: a progress bar, like "2 of 5 steps". No step names.', chip:'Friends: progress'},
+  group:{t:'Shared with group', d:'', prev:'', chip:'Shared with group'}
+};
+
+/* ===================== navigation ===================== */
+function go(screen, opts={}){ if(!opts.replace) S.stack.push({screen:S.screen,current:S.current}); S.screen=screen; if(opts.current!==undefined) S.current=opts.current; S.sheet=null; render(true); }
+function back(){ const p=S.stack.pop(); if(!p){S.screen='home';} else {S.screen=p.screen;S.current=p.current;} S.sheet=null; render(true); }
+function tab(t){ S.tab=t; S.stack=[]; S.sheet=null; S.screen = {home:'home',tasks:'tasks',friends:'friends',profile:'profile'}[t]; render(true); }
+let toastTimer=null;
+function toast(msg, icon='check'){ S.toast={msg,icon}; renderToast(); clearTimeout(toastTimer); toastTimer=setTimeout(()=>{S.toast=null;renderToast();},3200); }
+
+/* ===================== screens ===================== */
+const topBar = (title, right='') => `<div class="topbar"><button class="iconbtn" data-act="back" aria-label="Back">${I.back}</button><h1>${esc(title)}</h1><div style="width:40px">${right}</div></div>`;
+
+function welcome(){
+  return `<div style="padding-top:8px">
+    <div class="logo" aria-hidden="true">${I.spark.replace('<svg','<svg width="24" height="24"')}</div>
+    <div class="welcome-art" aria-hidden="true"><div class="wa1"><span class="tag deliv" style="font-size:10px">NEXT STEP</span><i></i><i style="width:70%"></i></div><div class="wa2">25:00</div></div>
+    <p class="kicker" style="text-align:center">Welcome to Momentum</p>
+    <h1 class="h-xl" style="text-align:center;font-size:32px">Small steps.<br>Real progress.</h1>
+    <p class="sub" style="text-align:center;margin:10px 8px 22px;line-height:1.5">Break assignments into steps you can start tonight. Everything is private until you choose to share it.</p>
+    <button class="btn btn-primary" data-act="start">Get started</button>
+    <p class="sub" style="text-align:center;font-size:12.5px;margin-top:12px">Prototype. All people and courses are invented.</p>
+  </div>`;
+}
+
+function acard(a){
+  const d=pctOf(delivSteps(a)); const p=pctOf(prepSteps(a));
+  let status='', color='';
+  if(a.group){ const started=a.members.some(m=>m.p>0); status = started? `${a.members.filter(m=>m.p>0).length} of 3 members started` : 'No one has started yet'; color = started? 'var(--mintD)':'var(--sandT)'; }
+  else if(p===100 && d===0){ status='Prep done · Next: '+nextStep(a).t.toLowerCase(); color='var(--purple)'; }
+  else { const n=nextStep(a); status = n? 'Next: '+n.t.toLowerCase() : 'All steps done'; color='var(--ink2)'; }
+  const bar = a.badge==='b-mint'?'mint':a.badge==='b-peach'?'peach':'';
+  return `<button class="acard" data-act="open" data-id="${a.id}" aria-label="${esc(a.title)}, ${esc(a.course)}, ${a.dueRel}, ${d} percent of deliverable done">
+    <span class="badge ${a.badge}">${esc(a.course.split(' ')[0])}</span>
+    <span style="flex:1;min-width:0"><span class="t" style="display:block">${esc(a.title)}</span><span class="m" style="display:block">${esc(a.course)} · ${esc(a.due)}${a.vis==='private'?' · Only me':''}</span>
+    <span class="bar ${bar}" style="display:block"><i style="width:${d}%"></i></span><span class="s" style="display:block;color:${color}">${esc(status)}</span></span>
+    <span class="pct">${d}%</span>${I.chev}</button>`;
+}
+
+function home(){
+  const all=S.assignments.flatMap(a=>a.steps); const done=all.filter(s=>s.d).length; const r=32, C=2*Math.PI*r;
+  return `<div class="greet"><div><p class="kicker">Tuesday, March 11</p><h1 class="h-xl">Good evening</h1><p class="sub">What's one small thing we can start?</p></div><button class="avatar" data-act="tab" data-tab="profile" aria-label="Your profile">TR</button></div>
+  <div class="momentum" style="margin-top:18px"><div class="ring" aria-hidden="true"><svg viewBox="0 0 76 76"><circle cx="38" cy="38" r="${r}" fill="#fff" stroke="#E4E0F2" stroke-width="8"/><circle cx="38" cy="38" r="${r}" fill="none" stroke="#6C5FA8" stroke-width="8" stroke-linecap="round" stroke-dasharray="${C}" stroke-dashoffset="${C*(1-done/all.length)}"/></svg><b>${done}<small>of ${all.length}</small></b></div>
+  <div><p class="kicker">This week</p><p style="margin:4px 0 2px;font-size:17px;font-weight:600">You're moving forward</p><p class="sub" style="font-size:13px">${done} steps done across your assignments.</p></div></div>
+  <div class="between" style="margin:22px 0 10px"><div><h2 style="margin:0;font-size:20px;font-weight:600">Coming up</h2><p class="sub" style="font-size:13px">One step at a time</p></div><button class="chip" style="background:var(--lav);border:0;color:var(--purple);padding:9px 14px;font-size:14px" data-act="add">${I.plus} Add</button></div>
+  <div class="stack">${S.assignments.map(acard).join('')}</div>
+  <div class="banner" style="margin-top:14px">${I.spark}<span><b>A gentle reminder.</b> Starting for just ten minutes still counts.</span></div>`;
+}
+
+function tasks(){
+  const soon=S.assignments.filter(a=>/Mar 1[0-4]|days|Thu|Fri/.test(a.due+a.dueRel));
+  return `<div class="topbar"><span style="width:40px"></span><h1>All assignments</h1><button class="iconbtn" data-act="add" aria-label="Add assignment">${I.plus}</button></div>
+  <p class="secthead" style="margin-top:4px">DUE THIS WEEK</p><div class="stack">${S.assignments.map(acard).join('')}</div>
+  <p class="sub" style="font-size:12.5px;margin-top:16px;text-align:center">Assignments are sorted by due date. Tap one to see its steps.</p>`;
+}
+
+function profile(){
+  const v=S.defaultVis;
+  return `<div class="topbar"><span style="width:40px"></span><h1>Profile</h1><span style="width:40px"></span></div>
+  <div style="text-align:center"><div class="avatar" style="width:84px;height:84px;border-radius:24px;font-size:26px;margin:0 auto 10px">TR</div><div style="font-size:21px;font-weight:600">Taylor Reed</div><p class="sub" style="font-size:13px">Finding momentum, one step at a time.</p></div>
+  <div class="card row" style="margin-top:16px;justify-content:space-around;text-align:center"><div><b style="font-size:22px">${S.assignments.flatMap(a=>a.steps).filter(s=>s.d).length}</b><div class="sub" style="font-size:12px">Steps this week</div></div><div style="width:1px;height:38px;background:var(--line)"></div><div><b style="font-size:22px">${S.sessions||0}</b><div class="sub" style="font-size:12px">Focus sessions</div></div></div>
+  <h2 style="font-size:19px;font-weight:600;margin:22px 0 10px">Privacy and sharing</h2>
+  <div class="card"><div class="row" style="margin-bottom:10px"><span style="width:20px;height:20px">${I.lock}</span><div><b style="font-size:14.5px">Default for new assignments</b><div class="sub" style="font-size:12.5px">You can change it for each assignment.</div></div></div>
+  <div class="seg" role="group" aria-label="Default visibility">${['private','status','full'].map(k=>`<button data-act="setdefault" data-v="${k}" aria-pressed="${v===k}">${{private:'Only me',status:'Status',full:'Progress'}[k]}</button>`).join('')}</div>
+  <p class="sub" style="font-size:12.5px;margin-top:10px">${esc(VIS[v].prev)}</p></div>
+  <div class="card" style="margin-top:12px;font-size:13.5px;line-height:1.5"><b>What Momentum never does</b><br><span class="sub" style="font-size:13px">Track your location, show friends your step names or times, or tell anyone when you miss a step.</span></div>
+  <div class="banner" style="margin-top:12px">${I.spark}<span><b>Your pace is valid.</b> Momentum celebrates starting, not perfection.</span></div>`;
+}
+
+function friends(){
+  const ch = A('rawls').challenge;
+  return `<div class="topbar"><span style="width:40px"></span><h1>Friends</h1><span style="width:40px"></span></div>
+  <div class="card" style="background:linear-gradient(120deg,#EEEAFB,#E8F4EF);border-color:#E1DEEF"><div class="row">${I.lock.replace('<svg','<svg width="20" height="20"')}<div><b style="font-size:14.5px">You share nothing by default</b><div class="sub" style="font-size:12.5px">New assignments start as Only me. Friends below chose what to share with you.</div></div></div></div>
+  ${ch && ch.status!=='declined'?`<p class="secthead">ACTIVE CHALLENGE</p><button class="acard" data-act="openchallenge"><span class="badge b-lav" style="color:var(--purple)">${I.trophy.replace('<svg','<svg width="22" height="22"')}</span><span style="flex:1"><span class="t" style="display:block">You vs ${ch.friend.split(' ')[0]}</span><span class="m" style="display:block;margin:2px 0 0">${ch.status==='waiting'?'Waiting for '+ch.friend.split(' ')[0]:ch.status==='declined'?ch.friend.split(' ')[0]+' passed':'First to 50% by Thu'}</span></span>${I.chev}</button>`:''}
+  <p class="secthead">YOUR CIRCLE</p>
+  <div class="stack">${S.friends.map(f=>`<div class="friend"><span class="avatar" style="width:40px;height:40px;border-radius:13px;font-size:13px">${f.n.split(' ').map(x=>x[0]).join('')}</span><span class="who"><b>${esc(f.n)}</b><span>${esc(f.course)} · ${esc(f.share)}: ${esc(f.status)}</span></span><button class="cheer" data-act="cheer" data-id="${f.id}" aria-pressed="${f.cheered}" aria-label="${f.cheered?'High-five sent to '+f.n:'Send a high-five to '+f.n}">${f.cheered?I.check:I.hand}</button></div>`).join('')}</div>
+  <p class="sub" style="font-size:12.5px;margin-top:14px;text-align:center">A high-five is one tap and carries no message. Friends never see who hasn't started.</p>`;
+}
+
+function stepRow(a, s, i, nextS){
+  return `<div class="step ${s.d?'done':''} ${s===nextS?'next':''}"><button class="check" role="checkbox" aria-checked="${s.d}" data-act="toggle" data-i="${i}" aria-label="${esc(s.t)}">${s.d?I.check:''}</button><span class="lbl">${esc(s.t)}</span><span class="min">${s.m}m</span></div>`;
+}
+function assignment(){
+  const a=A(S.current); const n=nextStep(a);
+  const prep=prepSteps(a), del=delivSteps(a);
+  const pp=pctOf(prep), dp=pctOf(del);
+  let banner='';
+  if(a.group){
+    if(a.devStarted) banner=`<div class="banner mint">${I.check}<span>You suggested: "${esc(a.suggestion)}". Dev started it.</span></div>`;
+    else if(a.suggestion) banner=`<div class="banner lav">${I.send}<span>You suggested: "${esc(a.suggestion)}". Waiting for the group.</span></div>`;
+    else banner=`<div class="banner">${I.info}<span>No one in your group has started yet. ${a.dueRel}.</span></div>`;
+  } else if(pp===100 && dp===0) banner=`<div class="banner lav">${I.info}<span>Prep is done. Next step: <b>${esc(n.t.toLowerCase())}</b>.</span></div>`;
+  else if(dp===100) banner=`<div class="banner mint">${I.check}<span>Every deliverable step is done. Nice work.</span></div>`;
+  const visChip = `<button class="chip" data-act="vis" aria-label="Visibility: ${esc(VIS[a.vis].chip)}. Change">${a.group?I.people:I.lock} ${esc(VIS[a.vis].chip)}</button>`;
+  const members = a.group? `<p class="secthead">GROUP PROGRESS</p><div class="card" style="padding:8px 14px">${a.members.map(m=>`<div class="member"><span class="av">${m.n[0]}</span><span class="nm">${m.n}</span>${m.pending?'<span class="pending">Hasn\'t joined yet · invite pending</span>':`<span class="bar"><i style="width:${m.p}%"></i></span><span class="p">${m.p}%</span>`}</div>`).join('')}</div>`:'';
+  const idx = s=>a.steps.indexOf(s);
+  return `${topBar('', '')}
+  <div class="between" style="margin-top:-8px"><p class="kicker">${esc(a.course)}</p>${visChip}</div>
+  <h1 class="h-lg" style="margin-top:6px">${esc(a.title)}${a.group?' <span class="sub" style="font-size:15px;font-weight:500">(group)</span>':''}</h1>
+  <p class="sub row" style="gap:6px;font-size:13px">${I.clock} ${esc(a.due)} · ${esc(a.dueRel)}</p>
+  ${a.group?'':`<div class="card" style="margin-top:14px;display:grid;grid-template-columns:1fr 1fr;gap:14px;background:var(--lav2);border-color:#E4E0F4">
+    <div><div class="between" style="font-size:12.5px;font-weight:700;margin-bottom:6px"><span>Prep</span><span>${prep.filter(s=>s.d).length}/${prep.length}</span></div><div class="bar" style="background:#E5E2D9"><i style="width:${pp}%;background:#B9AE8A"></i></div></div>
+    <div><div class="between" style="font-size:12.5px;font-weight:700;margin-bottom:6px"><span>Deliverable</span><span>${del.filter(s=>s.d).length}/${del.length}</span></div><div class="bar"><i style="width:${dp}%"></i></div></div></div>`}
+  ${members}
+  <div style="margin-top:12px">${banner}</div>
+  ${prep.length?`<p class="secthead">PREP</p><div class="steplist">${prep.map(s=>stepRow(a,s,idx(s),n)).join('')}</div>`:''}
+  <p class="secthead">DELIVERABLE</p><div class="steplist">${del.map(s=>stepRow(a,s,idx(s),n)).join('')}</div>
+  <div class="stack" style="margin-top:18px">
+   ${a.group && !a.suggestion ? `<button class="btn btn-primary" data-act="suggest">Suggest a first task</button><button class="btn btn-ghost" data-act="work" ${n?'':'disabled'}>Start working on next step</button>`
+     : `<button class="btn btn-primary" data-act="work" ${n?'':'disabled'}>${I.play.replace('<svg','<svg width="18" height="18"')} Start working on next step</button>
+        ${n?`<button class="btn btn-ghost" data-act="smaller">${I.shrink.replace('<svg','<svg width="18" height="18"')} Make the next step smaller</button>`:''}`}
+   ${!a.group?`<button class="btn-text" data-act="challenge">Challenge a friend on this</button>`:''}
+  </div>`;
+}
+
+/* ---------- add assignment (3 steps) ---------- */
+function isVague(t){ const w=t.trim().split(/\s+/).filter(Boolean); return w.length<2 || /^(essay|paper|project|report|hw|homework|assignment|reading|lab)s?$/i.test(t.trim()); }
+function suggestFor(title, detail){
+  const text=(title+' '+(detail||'')).toLowerCase();
+  if(/essay|paper|argu|thesis|wwi|war|history/.test(text)) return [
+    {t:'Reread the prompt and underline the question',k:'prep',m:10},{t:'List 3 possible arguments',k:'deliv',m:15},{t:'Pick one and write a one-line thesis',k:'deliv',m:10},{t:'Outline 3 body paragraphs',k:'deliv',m:25}];
+  if(/lab|report|data|experiment/.test(text)) return [
+    {t:'Gather your data tables',k:'prep',m:15},{t:'Make one results figure',k:'deliv',m:25},{t:'Write the methods in 5 sentences',k:'deliv',m:20},{t:'Draft the discussion',k:'deliv',m:30}];
+  return [{t:'Reread the instructions and list what is required',k:'prep',m:10},{t:'Do the smallest required part',k:'deliv',m:20},{t:'Draft the next part',k:'deliv',m:25},{t:'Check against the instructions',k:'deliv',m:15}];
+}
+function add(){
+  const d=S.draft; const st=d.step;
+  const prog=`<div class="progresssteps" aria-label="Step ${st} of 3">${[1,2,3].map(i=>`<i class="${i<=st?'on':''}"></i>`).join('')}</div>`;
+  if(st===1){
+    const err = d.tried && !d.title.trim();
+    return `${topBar('Add assignment')}${prog}<p class="sub" style="font-size:12.5px;margin-bottom:12px">1 of 3 · Details</p>
+    <div class="stack">
+      <div class="field"><label for="f-title">Assignment title</label><input id="f-title" type="text" class="${err?'invalid':''}" value="${esc(d.title)}" placeholder="e.g. Essay on the causes of WWI" data-bind="title" aria-invalid="${err}" ${err?'aria-describedby="e-title"':''}>${err?'<p class="err" id="e-title">Add a title so you can find this later. A few words is enough.</p>':''}</div>
+      <div class="field"><label for="f-course">Course</label><input id="f-course" type="text" value="${esc(d.course)}" placeholder="e.g. HIST 2110" data-bind="course"></div>
+      <div class="field"><label>Due</label><div class="row" style="flex-wrap:wrap;gap:8px">${['Tomorrow','Thu, Mar 13','Wed, Mar 19','Next week'].map(x=>`<button class="chip" style="padding:9px 12px;font-size:13px;${d.due===x?'background:var(--lav);border-color:#C9C1F0;color:var(--purple)':''}" data-act="due" data-v="${x}" aria-pressed="${d.due===x}">${x}</button>`).join('')}</div></div>
+    </div>
+    <div style="margin-top:22px"><button class="btn btn-primary" data-act="add1">Next: first step</button></div>`;
+  }
+  if(st===2){
+    let helper='';
+    if(d.helper==='loading') helper=`<div class="helper"><div class="hd">${I.spark} STEP HELPER</div><div class="loading"><span class="dots"><i></i><i></i><i></i></span>Reading your assignment…</div></div>`;
+    else if(d.helper==='ask') helper=`<div class="helper"><div class="hd">${I.spark} STEP HELPER</div><p style="margin:0 0 10px;font-size:14px;line-height:1.45">I can't suggest steps from "<b>${esc(d.title)}</b>" alone. What does the prompt ask you to do?</p>
+       <textarea id="f-detail" data-bind="detail" placeholder="e.g. argue what caused WWI in 1,500 words" aria-label="What the prompt asks">${esc(d.detail||'')}</textarea>
+       <div class="row" style="margin-top:10px"><button class="btn btn-primary" style="min-height:44px;font-size:14px;flex:1" data-act="helper">Try again</button><button class="btn btn-ghost" style="min-height:44px;font-size:14px;flex:1" data-act="skiphelper">I'll write my own</button></div></div>`;
+    else if(d.helper==='done') helper=`<div class="helper"><div class="hd">${I.spark} SUGGESTED STEPS · EDIT ANYTHING</div><div class="stack" style="--g:8px">${d.steps.map((s,i)=>`<div class="sugg"><button class="tag ${s.k==='prep'?'prep':'deliv'}" data-act="flipkind" data-i="${i}" aria-label="Type: ${s.k==='prep'?'Prep':'Deliverable'}. Tap to switch">${s.k==='prep'?'PREP':'DELIVERABLE'}</button><textarea rows="${Math.min(3,Math.ceil(s.t.length/16))}" data-bindstep="${i}" aria-label="Step ${i+1}">${esc(s.t)}</textarea><span class="min">${s.m}m</span><button class="xbtn" data-act="rmstep" data-i="${i}" aria-label="Remove step ${i+1}">×</button></div>`).join('')}</div>
+       <p class="sub" style="font-size:12px;margin-top:10px">Tap a tag to switch Prep and Deliverable. Prep, like reading, is tracked separately so it can't hide a deliverable falling behind.</p></div>`;
+    else helper=`<button class="btn btn-soft" data-act="helper">${I.spark.replace('<svg','<svg width="18" height="18"')} Suggest steps for me</button>`;
+    const ok = (d.first||'').trim() || (d.helper==='done' && d.steps.length);
+    return `${topBar('First step')}${prog}<p class="sub" style="font-size:12.5px">2 of 3 · ${esc(d.course||'No course')} · ${esc(d.title)}</p>
+    <h2 class="h-lg" style="font-size:21px;margin:12px 0 12px">What's one step you could do in under 30 minutes?</h2>
+    <div class="field"><textarea id="f-first" rows="2" style="min-height:0" placeholder="e.g. Reread the prompt and list 3 ideas" data-bind="first" aria-label="Your first step">${esc(d.first||'')}</textarea></div>
+    <div style="margin-top:14px">${helper}</div>
+    <div style="margin-top:20px"><button class="btn btn-primary" data-act="add2" ${ok?'':'disabled'}>Next: who can see this?</button>${ok?'':'<p class="sub" style="font-size:12px;text-align:center;margin-top:8px">Write one step, or ask the helper.</p>'}</div>`;
+  }
+  // st===3
+  return `${topBar('Who can see this?')}${prog}<p class="sub" style="font-size:12.5px;margin-bottom:12px">3 of 3 · You can change this any time from the assignment.</p>
+  <div class="stack" role="radiogroup" aria-label="Visibility">${['private','status','full'].map(k=>`<button class="radio" role="radio" aria-checked="${d.vis===k}" data-act="pickvis" data-v="${k}"><span class="dot"></span><span><span class="t">${VIS[k].t}</span>${k===S.defaultVis?'<span class="default">DEFAULT</span>':''}<div class="d">${VIS[k].d}</div></span></button>`).join('')}</div>
+  <div class="preview" style="margin-top:14px" aria-live="polite"><b>PREVIEW</b>${esc(VIS[d.vis].prev)}</div>
+  <div style="margin-top:20px"><button class="btn btn-primary" data-act="save">Save assignment</button></div>`;
+}
+
+/* ---------- focus session ---------- */
+function fmt(sec){ const m=Math.floor(sec/60), s=sec%60; return `${m}:${String(s).padStart(2,'0')}`; }
+function session(){
+  const ss=S.session; const a=A(ss.aid); const step=a.steps[ss.si];
+  const r=112, C=2*Math.PI*r, frac=ss.left/ss.total;
+  const cnt=COURSE_COUNTS[a.course];
+  const together = (cnt && cnt>=3)? `<div class="together"><span class="faces" aria-hidden="true"><i></i><i></i><i></i></span><span><b>${cnt} others in ${esc(a.course)}</b> are working now<br><span class="sub" style="font-size:12px">No names, no progress. They can't see you either.</span></span></div>`
+     : `<div class="together"><span class="faces" aria-hidden="true"><i style="background:#E6E3DC"></i></span><span><b>No one else in ${esc(a.course||'this course')}</b> is on Momentum yet<br><span class="sub" style="font-size:12px">You're working solo tonight. That still counts.</span></span></div>`;
+  return `${topBar('Working now')}
+  <p class="kicker" style="text-align:center;margin-top:-4px">Current step</p>
+  <h1 class="h-lg" style="text-align:center;font-size:20px;margin:6px 10px 0">${esc(step.t)}</h1>
+  <p class="sub" style="text-align:center;font-size:12.5px">${esc(a.title)}</p>
+  <div class="timer" role="timer" aria-label="${fmt(ss.left)} remaining"><svg viewBox="0 0 250 250" aria-hidden="true"><circle cx="125" cy="125" r="${r}" fill="#fff" stroke="#E9E6F4" stroke-width="12"/><circle cx="125" cy="125" r="${r}" fill="none" stroke="#6C5FA8" stroke-width="12" stroke-linecap="round" stroke-dasharray="${C}" stroke-dashoffset="${C*(1-frac)}"/></svg>
+    <div class="c"><b id="tval">${fmt(ss.left)}</b><span>${ss.running?'focusing':'paused'}</span></div></div>
+  ${together}
+  <div class="row" style="margin-top:16px"><button class="btn btn-ghost" style="flex:1" data-act="pausetoggle">${ss.running?I.pause.replace('<svg','<svg width="18" height="18"')+' Pause':I.play.replace('<svg','<svg width="18" height="18"')+' Resume'}</button><button class="btn btn-primary" style="flex:1.3" data-act="finishstep">${I.check.replace('<svg','<svg width="18" height="18"')} I finished this step</button></div>
+  <button class="btn-text" style="margin-top:6px;color:var(--ink2)" data-act="endask">End session</button>`;
+}
+function welcomeBack(){
+  const ss=S.session; const a=A(ss.aid); const step=a.steps[ss.si];
+  return `${topBar('')}<div class="complete" style="padding-top:30px"><h1 class="h-xl">Welcome back</h1><p class="sub" style="margin:6px 14px 18px;line-height:1.5">You left the app, so we paused at <b>${fmt(ss.left)}</b>. Your step is right where you left it.</p>
+  <div class="card" style="text-align:left"><p class="kicker" style="margin:0 0 4px">${esc(a.course)}</p><b>${esc(step.t)}</b></div>
+  <div class="stack" style="margin-top:18px"><button class="btn btn-primary" data-act="resume">Resume</button><button class="btn btn-ghost" data-act="stopnow">Stop for now</button></div>
+  <p class="sub" style="font-size:12.5px;margin-top:12px">Stopping is fine. Nothing resets.</p></div>`;
+}
+function stepDone(){
+  const a=A(S.current); const n=nextStep(a);
+  return `<div class="complete"><div class="ok">${I.check}</div><p class="kicker">Step done</p><h1 class="h-xl">You showed up.</h1>
+  <p class="sub" style="margin:8px 16px 22px;line-height:1.5">${esc(S.lastDone)} is checked off. ${n?'Next up: '+esc(n.t.toLowerCase())+'.':'That was the last step.'}</p>
+  <div class="stack">${n?`<button class="btn btn-primary" data-act="work">Start the next step</button>`:''}<button class="btn btn-ghost" data-act="toassign">Back to assignment</button></div></div>`;
+}
+
+/* ---------- challenge ---------- */
+function challenge(){
+  const c=S.challengeDraft; const a=A('rawls');
+  return `${topBar('Challenge a friend')}
+  <p class="secthead" style="margin-top:0">WHO?</p>
+  <div class="stack" role="radiogroup">${[{n:'Alex Chen',c:'CMPS 2200 · Lab 4'},{n:'Dev Patel',c:'MKTG 3010 · Campaign pitch'}].map(f=>`<button class="radio" role="radio" aria-checked="${c.friend===f.n}" data-act="pickfriend" data-v="${f.n}"><span class="dot"></span><span><span class="t">${f.n}</span><div class="d">${f.c}</div></span></button>`).join('')}</div>
+  <p class="sub" style="font-size:12.5px;margin-top:8px">Different classes are fine.</p>
+  <p class="secthead">GOAL</p>
+  <div class="row" style="flex-wrap:wrap;gap:8px">${['First to 50% of steps by Thu','First to finish the next step today'].map(g=>`<button class="chip" style="padding:9px 12px;font-size:13px;${c.goal===g?'background:var(--navy);color:#fff;border-color:var(--navy)':''}" data-act="pickgoal" data-v="${g}" aria-pressed="${c.goal===g}">${g}</button>`).join('')}</div>
+  <p class="secthead">YOUR ASSIGNMENT</p>
+  <div class="card"><p class="kicker" style="margin:0">${a.course}</p><b>${esc(a.title)}</b><div class="sub" style="font-size:12.5px;margin-top:2px">Deliverable steps only · prep doesn't count</div></div>
+  <div class="banner lav" style="margin-top:12px">${I.trophy}<span>How it works: you each race on the <b>% of your own deliverable steps</b>. The winner gets a 🏆 from the other. That's it. Either of you can leave any time.</span></div>
+  <div style="margin-top:18px"><button class="btn btn-primary" data-act="sendchallenge" ${c.friend?'':'disabled'}>Send challenge</button></div>`;
+}
+function challengeView(){
+  const ch=A('rawls').challenge; const me=pctOf(delivSteps(A('rawls'))); const first=ch.friend.split(' ')[0];
+  if(ch.status==='waiting') return `${topBar('Challenge')}<div class="complete" style="padding-top:40px"><div class="ok" style="background:var(--lav);color:var(--purple)">${I.trophy}</div><h1 class="h-lg">Waiting for ${first}</h1><p class="sub" style="margin:8px 18px 20px;line-height:1.5">${first} can accept or pass. You don't need to wait. Your steps work the same either way.</p><button class="btn btn-primary" data-act="toassignrawls">Go to my next step</button><button class="btn-text" data-act="leaveask">Cancel challenge</button></div>`;
+  if(ch.status==='declined') return `${topBar('Challenge')}<div class="complete" style="padding-top:50px"><h1 class="h-lg">${first} passed on this one</h1><p class="sub" style="margin:8px 18px 22px;line-height:1.5">No reason needed. Your assignment and steps are unchanged.</p><div class="stack"><button class="btn btn-primary" data-act="challenge">Challenge someone else</button><button class="btn btn-ghost" data-act="tab" data-tab="home">Back to home</button></div></div>`;
+  return `${topBar('You vs '+first)}<p class="sub" style="text-align:center;font-size:13px;margin-top:-6px">${esc(ch.goal)}</p>
+  <div class="vs" style="margin-top:16px"><div class="card"><b>You</b><div class="sub" style="font-size:11.5px">PHIL 3050</div><div class="vbar"><i style="height:${me}%"></i></div><div class="big">${me}%</div><div class="sub" style="font-size:12px">of your steps</div></div>
+  <div class="card"><b>${first}</b><div class="sub" style="font-size:11.5px">CMPS 2200</div><div class="vbar"><i style="height:${ch.them}%;background:#E7A584"></i></div><div class="big">${ch.them}%</div><div class="sub" style="font-size:12px">of their steps</div></div></div>
+  <p class="sub" style="text-align:center;font-size:12.5px;margin:12px 0 16px">Only percentages are shared. Not step names, not time.</p>
+  <button class="btn btn-primary" data-act="toassignrawls">Go to my next step</button><button class="btn-text" style="color:var(--ink2)" data-act="leaveask">Leave challenge</button>`;
+}
+
+/* ===================== sheets ===================== */
+function sheetHTML(){
+  const sh=S.sheet; if(!sh) return '';
+  let body='';
+  if(sh.type==='suggest'){
+    const t=sh.text||'';
+    body=`<h2 class="h-lg">Suggest a first task</h2><p class="sub" style="font-size:13px;margin-bottom:12px">Goes to everyone in the group. No one is singled out.</p>
+    <textarea id="f-sugg" data-bindsheet="text" placeholder="e.g. Everyone draft one slide by Wednesday" aria-label="Suggested first task">${esc(t)}</textarea>
+    <div class="row" style="flex-wrap:wrap;gap:8px;margin:10px 0">${['Everyone draft one slide by Wed','15-min call to split the work'].map(x=>`<button class="chip" data-act="fillsugg" data-v="${x}">${x}</button>`).join('')}</div>
+    <p class="sub" style="font-size:12.5px;margin-bottom:14px">Chris hasn't joined Momentum yet, so they'll see this when they accept the invite.</p>
+    <button class="btn btn-primary" data-act="sendsugg" ${t.trim()?'':'disabled'}>Send to group (3)</button>`;
+  } else if(sh.type==='smaller'){
+    const a=A(S.current), n=nextStep(a); const small = /outline/i.test(n.t)? 'Write 3 bullets: the main claim, one example, your reaction' : /draft|write/i.test(n.t)? 'Write just the first two sentences' : 'Do only the first five minutes of: '+n.t.toLowerCase();
+    sh.small=small;
+    body=`<h2 class="h-lg">Make it smaller</h2><p class="sub" style="font-size:13px">Current: "${esc(n.t)}" · ${n.m} min</p>
+    <div class="helper" style="margin:14px 0"><div class="hd">${I.spark} SMALLER VERSION</div><b style="font-size:15px;line-height:1.4;display:block">${esc(small)}</b><p class="sub" style="font-size:12.5px;margin-top:4px">About 10 min. It goes before "${esc(n.t)}", so your plan stays honest.</p></div>
+    <div class="stack"><button class="btn btn-primary" data-act="usesmaller">Use this as my next step</button><button class="btn btn-ghost" data-act="close">Keep the original</button></div>`;
+  } else if(sh.type==='vis'){
+    const a=A(S.current);
+    if(a.group){ body=`<h2 class="h-lg">Shared with group</h2><p class="sub" style="font-size:13.5px;line-height:1.5;margin:6px 0 16px">Group assignments show each member's progress to the group only, so a stalled project shows up early. Friends outside the group see nothing.</p><button class="btn btn-ghost" data-act="close">Got it</button>`; }
+    else body=`<h2 class="h-lg">Who can see this?</h2><div class="stack" style="margin-top:12px" role="radiogroup">${['private','status','full'].map(k=>`<button class="radio" role="radio" aria-checked="${a.vis===k}" data-act="changevis" data-v="${k}"><span class="dot"></span><span><span class="t">${VIS[k].t}</span><div class="d">${VIS[k].d}</div></span></button>`).join('')}</div><div class="preview" style="margin-top:12px"><b>PREVIEW</b>${esc(VIS[a.vis].prev)}</div><button class="btn btn-primary" style="margin-top:14px" data-act="close">Done</button>`;
+  } else if(sh.type==='end'){
+    body=`<h2 class="h-lg">End this session?</h2><p class="sub" style="font-size:13.5px;line-height:1.5;margin:6px 0 16px">Your step stays as it is. Nothing resets, and no one is told.</p><div class="stack"><button class="btn btn-primary" data-act="endsession">End session</button><button class="btn btn-ghost" data-act="close">Keep going</button></div>`;
+  } else if(sh.type==='leave'){
+    body=`<h2 class="h-lg">Leave the challenge?</h2><p class="sub" style="font-size:13.5px;line-height:1.5;margin:6px 0 16px">Your friend sees "Challenge ended". No score is kept.</p><div class="stack"><button class="btn btn-primary" data-act="leavechallenge">Leave</button><button class="btn btn-ghost" data-act="close">Stay in</button></div>`;
+  }
+  return `<div class="scrim" data-act="scrim"><div class="sheet" role="dialog" aria-modal="true" aria-label="Sheet"><div class="grab" aria-hidden="true"></div>${body}</div></div>`;
+}
+
+/* ===================== render ===================== */
+function renderToast(){ const t=document.getElementById('toast'); t.innerHTML = (S.toast && !S.sheet)? `<div class="toast" role="status">${I[S.toast.icon]||I.check}<span>${esc(S.toast.msg)}</span></div>`:''; }
+function render(scrollTop){
+  const v=document.getElementById('view');
+  const map={welcome,home,tasks,profile,friends,assignment,add,session,welcomeBack,stepDone,challenge,challengeView};
+  v.innerHTML = map[S.screen]();
+  if(scrollTop) v.scrollTop=0;
+  const showTabs = !['welcome','add','session','welcomeBack'].includes(S.screen);
+  const tb=document.getElementById('tabbar');
+  tb.style.display = showTabs?'flex':'none';
+  tb.innerHTML = [['home','Home',I.home],['tasks','Tasks',I.tasks],['friends','Friends',I.people],['profile','Profile',I.user]].map(([k,l,ic])=>`<button data-act="tab" data-tab="${k}" ${S.tab===k?'aria-current="page"':''}>${ic}${l}</button>`).join('');
+  document.getElementById('overlay').innerHTML = sheetHTML();
+  renderToast();
+  // facilitator availability
+  const inSession = S.screen==='session';
+  document.getElementById('f-leave').disabled = !inSession;
+  document.getElementById('f-skip').disabled = !inSession;
+  document.getElementById('f-dev').disabled = !(A('pitch').suggestion && !A('pitch').devStarted);
+  const ch=A('rawls').challenge; document.getElementById('f-accept').disabled = document.getElementById('f-decline').disabled = !(ch && ch.status==='waiting');
+}
+
+/* ===================== timer ===================== */
+let tick=null;
+function startTick(){ clearInterval(tick); tick=setInterval(()=>{ const ss=S.session; if(!ss||!ss.running||S.screen!=='session') return; ss.left=Math.max(0,ss.left-1); if(ss.left===0){ss.running=false; toast('25 minutes done. Take a short break.');} const el=document.getElementById('tval'); if(el && ss.left%15!==0 && ss.left>0){ el.textContent=fmt(ss.left); const c=document.querySelector('.timer circle:nth-child(2)'); const C=2*Math.PI*112; c.setAttribute('stroke-dashoffset', C*(1-ss.left/ss.total)); } else render(false); },1000); }
+
+/* ===================== actions ===================== */
+function startWork(){
+  const a=A(S.current); const n=nextStep(a); if(!n) return;
+  S.session={aid:a.id, si:a.steps.indexOf(n), total:25*60, left:25*60, running:true};
+  go('session'); startTick();
+}
+const actions={
+  start(){ S.screen='home'; S.tab='home'; S.stack=[]; render(true); },
+  back, tab:(el)=>tab(el.dataset.tab),
+  open:(el)=>go('assignment',{current:el.dataset.id}),
+  add(){ S.draft={step:1,title:'',course:'',due:'Wed, Mar 19',first:'',helper:null,steps:[],vis:S.defaultVis,detail:''}; go('add'); },
+  due:(el)=>{ S.draft.due=el.dataset.v; render(false); },
+  add1(){ const d=S.draft; if(!d.title.trim()){ d.tried=true; render(false); document.getElementById('f-title').focus(); return; } d.step=2; render(true); },
+  helper(){ const d=S.draft; const askFirst = isVague(d.title) && !d.detail.trim(); d.helper='loading'; render(false);
+    setTimeout(()=>{ if(S.draft!==d) return; if(askFirst){ d.helper='ask'; } else { d.helper='done'; d.steps=suggestFor(d.title,d.detail).map(s=>({...s})); if(!d.first.trim()) d.first=d.steps[0].t; } render(false); }, 1100); },
+  skiphelper(){ S.draft.helper=null; render(false); document.getElementById('f-first').focus(); },
+  flipkind:(el)=>{ const s=S.draft.steps[+el.dataset.i]; s.k = s.k==='prep'?'deliv':'prep'; render(false); },
+  rmstep:(el)=>{ S.draft.steps.splice(+el.dataset.i,1); if(!S.draft.steps.length) S.draft.helper=null; render(false); },
+  add2(){ S.draft.step=3; render(true); },
+  pickvis:(el)=>{ S.draft.vis=el.dataset.v; render(false); },
+  save(){ const d=S.draft; let steps = d.helper==='done'&&d.steps.length ? d.steps.map(s=>({...s,d:false})) : [{t:d.first.trim(),k:'deliv',m:25,d:false}];
+    if(d.first.trim() && !steps.some(s=>s.t===d.first.trim())) steps.unshift({t:d.first.trim(),k:'deliv',m:25,d:false});
+    const id='a'+Date.now(); const course=d.course.trim()||'No course';
+    S.assignments.unshift({id,title:d.title.trim(),course,due:d.due,dueRel:d.due==='Tomorrow'?'Due tomorrow':'Due '+d.due.split(',')[0],badge:'b-sand',vis:d.vis,steps});
+    S.draft=null; S.stack=[]; S.screen='assignment'; S.current=id; S.tab='home'; render(true);
+    toast(d.vis==='private'?'Saved. Only you can see it.':'Saved. '+VIS[d.vis].t+'.','lock'); },
+  toggle:(el)=>{ const a=A(S.current); const s=a.steps[+el.dataset.i]; s.d=!s.d; if(a.group){ const me=a.members[0]; me.p=pctOf(a.steps); } if(a.challenge && a.challenge.status==='on'){} render(false); if(s.d) toast('Nice work. One small step forward.','spark'); },
+  vis(){ S.sheet={type:'vis'}; render(false); },
+  changevis:(el)=>{ A(S.current).vis=el.dataset.v; render(false); },
+  close(){ S.sheet=null; render(false); },
+  scrim:(el,e)=>{ if(e.target===el){ S.sheet=null; render(false);} },
+  work(){ if(S.screen==='stepDone'){ startWork(); return;} startWork(); },
+  pausetoggle(){ S.session.running=!S.session.running; render(false); },
+  finishstep(){ const ss=S.session; const a=A(ss.aid); const s=a.steps[ss.si]; s.d=true; if(a.group) a.members[0].p=pctOf(a.steps); S.lastDone='"'+s.t+'"'; S.sessions=(S.sessions||0)+1; S.session=null; clearInterval(tick); S.current=a.id; go('stepDone',{replace:true}); },
+  endask(){ S.sheet={type:'end'}; render(false); },
+  endsession(){ S.session=null; clearInterval(tick); S.sheet=null; S.screen='assignment'; render(true); toast('Session ended. Your step is unchanged.','info'); },
+  resume(){ S.session.running=true; S.screen='session'; render(true); startTick(); },
+  stopnow(){ S.session=null; clearInterval(tick); S.screen='assignment'; render(true); toast('Stopped for now. Nothing reset.','info'); },
+  toassign(){ S.stack=[]; S.screen='assignment'; render(true); },
+  toassignrawls(){ S.current='rawls'; S.stack=[{screen:'home'}]; S.screen='assignment'; S.tab='home'; render(true); },
+  suggest(){ S.sheet={type:'suggest',text:''}; render(false); document.getElementById('f-sugg').focus(); },
+  fillsugg:(el)=>{ S.sheet.text=el.dataset.v; render(false); },
+  sendsugg(){ const a=A(S.current); a.suggestion=S.sheet.text.trim(); S.sheet=null; render(false); toast('Suggestion sent to Dev, Lena, and Chris.','send'); },
+  smaller(){ S.sheet={type:'smaller'}; render(false); },
+  usesmaller(){ const a=A(S.current); const n=nextStep(a); a.steps.splice(a.steps.indexOf(n),0,{t:S.sheet.small,k:n.k,m:10,d:false}); S.sheet=null; render(false); toast('Added a 10-minute step before "'+n.t+'".','shrink'); },
+  challenge(){ S.challengeDraft={friend:'Alex Chen',goal:'First to 50% of steps by Thu'}; S.current='rawls'; go('challenge'); },
+  pickfriend:(el)=>{ S.challengeDraft.friend=el.dataset.v; render(false); },
+  pickgoal:(el)=>{ S.challengeDraft.goal=el.dataset.v; render(false); },
+  sendchallenge(){ A('rawls').challenge={...S.challengeDraft,status:'waiting',them:0}; S.screen='challengeView'; S.stack=[{screen:'assignment',current:'rawls'}]; render(true); toast('Challenge sent to '+S.challengeDraft.friend.split(' ')[0]+'.','send'); },
+  openchallenge(){ go('challengeView'); },
+  leaveask(){ S.sheet={type:'leave'}; render(false); },
+  leavechallenge(){ A('rawls').challenge=null; S.sheet=null; S.current='rawls'; S.stack=[{screen:'home'}]; S.screen='assignment'; render(true); toast('You left the challenge.','info'); },
+  cheer:(el)=>{ const f=S.friends.find(x=>x.id===el.dataset.id); if(f.cheered) return; f.cheered=true; render(false); toast('High-five sent to '+f.n.split(' ')[0]+'.','hand'); },
+  setdefault:(el)=>{ S.defaultVis=el.dataset.v; render(false); toast('New assignments will start as: '+VIS[el.dataset.v].t+'.','lock'); }
+};
+document.addEventListener('click',e=>{
+  const el=e.target.closest('[data-act]');
+  if(el && actions[el.dataset.act]){ if(el.dataset.act!=='scrim' && el.closest('.scrim') && el.dataset.act==='scrim') return; actions[el.dataset.act](el,e); return; }
+  const f=e.target.closest('[data-fac]'); if(f) facilitator(f.dataset.fac);
+});
+document.addEventListener('input',e=>{
+  const t=e.target;
+  if(t.dataset.bind){ S.draft[t.dataset.bind]=t.value; if(t.dataset.bind==='title' && S.draft.tried && t.value.trim()){ S.draft.tried=false; t.classList.remove('invalid'); const er=document.getElementById('e-title'); if(er) er.remove(); }
+    if(t.dataset.bind==='first'){ const b=document.querySelector('[data-act=add2]'); if(b){ const ok=t.value.trim()||(S.draft.helper==='done'&&S.draft.steps.length); b.disabled=!ok; } } }
+  if(t.dataset.bindstep!==undefined){ S.draft.steps[+t.dataset.bindstep].t=t.value; }
+  if(t.dataset.bindsheet){ S.sheet[t.dataset.bindsheet]=t.value; const b=document.querySelector('[data-act=sendsugg]'); if(b) b.disabled=!t.value.trim(); }
+});
+document.addEventListener('keydown',e=>{ if(e.key==='Escape' && S.sheet){ S.sheet=null; render(false);} });
+
+/* ===================== facilitator ===================== */
+function facilitator(k){
+  if(k.startsWith('task')){ S.toast=null; }
+  if(k==='reset'){ clearInterval(tick); S=freshState(); render(true); return; }
+  if(k==='task1'){ clearInterval(tick); S.session=null; S.screen='home'; S.tab='home'; S.stack=[]; S.sheet=null; render(true); return; }
+  if(k==='task2'){ clearInterval(tick); S.session=null; S.tab='home'; S.stack=[{screen:'home'}]; S.current='pitch'; S.screen='assignment'; S.sheet=null; render(true); return; }
+  if(k==='task3'){ clearInterval(tick); S.session=null; S.tab='home'; S.stack=[{screen:'home'}]; S.current='rawls'; S.screen='assignment'; S.sheet=null; render(true); return; }
+  if(k==='leave' && S.screen==='session'){ S.session.running=false; S.sheet=null; S.screen='welcomeBack'; render(true); return; }
+  if(k==='skip' && S.session){ S.session.left=Math.max(1,S.session.left-300); render(false); return; }
+  if(k==='devstarts'){ const a=A('pitch'); a.devStarted=true; a.members[1].p=33; a.steps[1].who='Dev'; render(false); toast('Dev checked off "Draft 1 slide each".','check'); return; }
+  if(k==='accept'){ const c=A('rawls').challenge; c.status='on'; c.them=20; render(false); toast('Alex accepted. You both race on your own steps.','trophy'); return; }
+  if(k==='decline'){ const c=A('rawls').challenge; c.status='declined'; render(false); return; }
+}
+render(true);
+</script>
+</body>
+</html>
