@@ -281,7 +281,7 @@ function freshState(){
       {id:'dev', n:'Dev Patel', course:'MKTG 3010', share:'Shares progress', status:'2 of 6 steps', cheered:false},
       {id:'sofia', n:'Sofia Ruiz', course:'HIST 2110', share:'Shares status', status:'Not started', cheered:false}
     ],
-    draft:null, session:null, current:null, challengeDraft:null
+    draft:null, session:null, current:null, challengeDraft:null, chAid:'rawls'
   };
 }
 let S = freshState();
@@ -299,7 +299,11 @@ const VIS = {
 
 /* ===================== navigation ===================== */
 function go(screen, opts={}){ if(!opts.replace) S.stack.push({screen:S.screen,current:S.current}); S.screen=screen; if(opts.current!==undefined) S.current=opts.current; S.sheet=null; render(true); }
-function back(){ const p=S.stack.pop(); if(!p){S.screen='home';} else {S.screen=p.screen;S.current=p.current;} S.sheet=null; render(true); }
+function back(force){
+  if(!force && S.screen==='add' && S.draft){ const d=S.draft; if(d.step>1){ d.step--; render(true); return; } if((d.title||'').trim()||(d.course||'').trim()){ S.sheet={type:'discard'}; render(false); return; } }
+  if(!force && S.screen==='session'){ S.sheet={type:'end'}; render(false); return; }
+  if(S.screen==='add') S.draft=null;
+  const p=S.stack.pop(); if(!p){S.screen='home';} else {S.screen=p.screen;S.current=p.current;} S.sheet=null; render(true); }
 function tab(t){ S.tab=t; S.stack=[]; S.sheet=null; S.screen = {home:'home',tasks:'tasks',friends:'friends',profile:'profile'}[t]; render(true); }
 let toastTimer=null;
 function toast(msg, icon='check'){ S.toast={msg,icon}; renderToast(); clearTimeout(toastTimer); toastTimer=setTimeout(()=>{S.toast=null;renderToast();},3200); }
@@ -346,8 +350,8 @@ function home(){
 function tasks(){
   const soon=S.assignments.filter(a=>/Mar 1[0-4]|days|Thu|Fri/.test(a.due+a.dueRel));
   return `<div class="topbar"><span style="width:40px"></span><h1>All assignments</h1><button class="iconbtn" data-act="add" aria-label="Add assignment">${I.plus}</button></div>
-  <p class="secthead" style="margin-top:4px">DUE THIS WEEK</p><div class="stack">${S.assignments.map(acard).join('')}</div>
-  <p class="sub" style="font-size:12.5px;margin-top:16px;text-align:center">Assignments are sorted by due date. Tap one to see its steps.</p>`;
+  <p class="secthead" style="margin-top:4px">EVERY ASSIGNMENT</p><div class="stack">${S.assignments.map(acard).join('')}</div>
+  <p class="sub" style="font-size:12.5px;margin-top:16px;text-align:center">Tap an assignment to see its steps.</p>`;
 }
 
 function profile(){
@@ -364,7 +368,7 @@ function profile(){
 }
 
 function friends(){
-  const ch = A('rawls').challenge;
+  const ch = A(S.chAid).challenge;
   return `<div class="topbar"><span style="width:40px"></span><h1>Friends</h1><span style="width:40px"></span></div>
   <div class="card" style="background:linear-gradient(120deg,#EEEAFB,#E8F4EF);border-color:#E1DEEF"><div class="row">${I.lock.replace('<svg','<svg width="20" height="20"')}<div><b style="font-size:14.5px">You share nothing by default</b><div class="sub" style="font-size:12.5px">New assignments start as Only me. Friends below chose what to share with you.</div></div></div></div>
   ${ch && ch.status!=='declined'?`<p class="secthead">ACTIVE CHALLENGE</p><button class="acard" data-act="openchallenge"><span class="badge b-lav" style="color:var(--purple)">${I.trophy.replace('<svg','<svg width="22" height="22"')}</span><span style="flex:1"><span class="t" style="display:block">You vs ${ch.friend.split(' ')[0]}</span><span class="m" style="display:block;margin:2px 0 0">${ch.status==='waiting'?'Waiting for '+ch.friend.split(' ')[0]:ch.status==='declined'?ch.friend.split(' ')[0]+' passed':'First to 50% by Thu'}</span></span>${I.chev}</button>`:''}
@@ -428,7 +432,8 @@ function add(){
     <div class="stack">
       <div class="field"><label for="f-title">Assignment title</label><input id="f-title" type="text" class="${err?'invalid':''}" value="${esc(d.title)}" placeholder="e.g. Essay on the causes of WWI" data-bind="title" aria-invalid="${err}" ${err?'aria-describedby="e-title"':''}>${err?'<p class="err" id="e-title">Add a title so you can find this later. A few words is enough.</p>':''}</div>
       <div class="field"><label for="f-course">Course</label><input id="f-course" type="text" value="${esc(d.course)}" placeholder="e.g. HIST 2110" data-bind="course"></div>
-      <div class="field"><label>Due</label><div class="row" style="flex-wrap:wrap;gap:8px">${['Tomorrow','Thu, Mar 13','Wed, Mar 19','Next week'].map(x=>`<button class="chip" style="padding:9px 12px;font-size:13px;${d.due===x?'background:var(--lav);border-color:#C9C1F0;color:var(--purple)':''}" data-act="due" data-v="${x}" aria-pressed="${d.due===x}">${x}</button>`).join('')}</div></div>
+      <div class="field"><label>Due</label><div class="row" style="flex-wrap:wrap;gap:8px">${['Tomorrow','Thu, Mar 13','Wed, Mar 19'].map(x=>`<button class="chip" style="padding:9px 12px;font-size:13px;${d.due===x?'background:var(--lav);border-color:#C9C1F0;color:var(--purple)':''}" data-act="due" data-v="${x}" aria-pressed="${d.due===x}">${x}</button>`).join('')}${['Tomorrow','Thu, Mar 13','Wed, Mar 19'].includes(d.due)?'':`<span class="chip" style="padding:9px 12px;font-size:13px;background:var(--lav);border-color:#C9C1F0;color:var(--purple)">${esc(d.due)}</span>`}</div>
+      <input type="date" id="f-date" style="margin-top:8px" aria-label="Or pick a due date" min="2026-03-11"><p class="hint">Or pick any date.</p></div>
     </div>
     <div style="margin-top:22px"><button class="btn btn-primary" data-act="add1">Next: first step</button></div>`;
   }
@@ -489,7 +494,7 @@ function stepDone(){
 
 /* ---------- challenge ---------- */
 function challenge(){
-  const c=S.challengeDraft; const a=A('rawls');
+  const c=S.challengeDraft; const a=A(S.current);
   return `${topBar('Challenge a friend')}
   <p class="secthead" style="margin-top:0">WHO?</p>
   <div class="stack" role="radiogroup">${[{n:'Alex Chen',c:'CMPS 2200 · Lab 4'},{n:'Dev Patel',c:'MKTG 3010 · Campaign pitch'}].map(f=>`<button class="radio" role="radio" aria-checked="${c.friend===f.n}" data-act="pickfriend" data-v="${f.n}"><span class="dot"></span><span><span class="t">${f.n}</span><div class="d">${f.c}</div></span></button>`).join('')}</div>
@@ -498,15 +503,16 @@ function challenge(){
   <div class="row" style="flex-wrap:wrap;gap:8px">${['First to 50% of steps by Thu','First to finish the next step today'].map(g=>`<button class="chip" style="padding:9px 12px;font-size:13px;${c.goal===g?'background:var(--navy);color:#fff;border-color:var(--navy)':''}" data-act="pickgoal" data-v="${g}" aria-pressed="${c.goal===g}">${g}</button>`).join('')}</div>
   <p class="secthead">YOUR ASSIGNMENT</p>
   <div class="card"><p class="kicker" style="margin:0">${a.course}</p><b>${esc(a.title)}</b><div class="sub" style="font-size:12.5px;margin-top:2px">Deliverable steps only · prep doesn't count</div></div>
+  ${a.vis==='private'?`<div class="banner" style="margin-top:12px">${I.lock}<span>This assignment is <b>Only me</b>. A challenge shares one number with your friend: your percentage. Nothing else changes.</span></div>`:''}
   <div class="banner lav" style="margin-top:12px">${I.trophy}<span>How it works: you each race on the <b>% of your own deliverable steps</b>. The winner gets a 🏆 from the other. That's it. Either of you can leave any time.</span></div>
   <div style="margin-top:18px"><button class="btn btn-primary" data-act="sendchallenge" ${c.friend?'':'disabled'}>Send challenge</button></div>`;
 }
 function challengeView(){
-  const ch=A('rawls').challenge; const me=pctOf(delivSteps(A('rawls'))); const first=ch.friend.split(' ')[0];
+  const ch=A(S.chAid).challenge; const me=pctOf(delivSteps(A(S.chAid))); const first=ch.friend.split(' ')[0];
   if(ch.status==='waiting') return `${topBar('Challenge')}<div class="complete" style="padding-top:40px"><div class="ok" style="background:var(--lav);color:var(--purple)">${I.trophy}</div><h1 class="h-lg">Waiting for ${first}</h1><p class="sub" style="margin:8px 18px 20px;line-height:1.5">${first} can accept or pass. You don't need to wait. Your steps work the same either way.</p><button class="btn btn-primary" data-act="toassignrawls">Go to my next step</button><button class="btn-text" data-act="leaveask">Cancel challenge</button></div>`;
   if(ch.status==='declined') return `${topBar('Challenge')}<div class="complete" style="padding-top:50px"><h1 class="h-lg">${first} passed on this one</h1><p class="sub" style="margin:8px 18px 22px;line-height:1.5">No reason needed. Your assignment and steps are unchanged.</p><div class="stack"><button class="btn btn-primary" data-act="challenge">Challenge someone else</button><button class="btn btn-ghost" data-act="tab" data-tab="home">Back to home</button></div></div>`;
   return `${topBar('You vs '+first)}<p class="sub" style="text-align:center;font-size:13px;margin-top:-6px">${esc(ch.goal)}</p>
-  <div class="vs" style="margin-top:16px"><div class="card"><b>You</b><div class="sub" style="font-size:11.5px">PHIL 3050</div><div class="vbar"><i style="height:${me}%"></i></div><div class="big">${me}%</div><div class="sub" style="font-size:12px">of your steps</div></div>
+  <div class="vs" style="margin-top:16px"><div class="card"><b>You</b><div class="sub" style="font-size:11.5px">${esc(A(S.chAid).course)}</div><div class="vbar"><i style="height:${me}%"></i></div><div class="big">${me}%</div><div class="sub" style="font-size:12px">of your steps</div></div>
   <div class="card"><b>${first}</b><div class="sub" style="font-size:11.5px">CMPS 2200</div><div class="vbar"><i style="height:${ch.them}%;background:#E7A584"></i></div><div class="big">${ch.them}%</div><div class="sub" style="font-size:12px">of their steps</div></div></div>
   <p class="sub" style="text-align:center;font-size:12.5px;margin:12px 0 16px">Only percentages are shared. Not step names, not time.</p>
   <button class="btn btn-primary" data-act="toassignrawls">Go to my next step</button><button class="btn-text" style="color:var(--ink2)" data-act="leaveask">Leave challenge</button>`;
@@ -533,6 +539,8 @@ function sheetHTML(){
     const a=A(S.current);
     if(a.group){ body=`<h2 class="h-lg">Shared with group</h2><p class="sub" style="font-size:13.5px;line-height:1.5;margin:6px 0 16px">Group assignments show each member's progress to the group only, so a stalled project shows up early. Friends outside the group see nothing.</p><button class="btn btn-ghost" data-act="close">Got it</button>`; }
     else body=`<h2 class="h-lg">Who can see this?</h2><div class="stack" style="margin-top:12px" role="radiogroup">${['private','status','full'].map(k=>`<button class="radio" role="radio" aria-checked="${a.vis===k}" data-act="changevis" data-v="${k}"><span class="dot"></span><span><span class="t">${VIS[k].t}</span><div class="d">${VIS[k].d}</div></span></button>`).join('')}</div><div class="preview" style="margin-top:12px"><b>PREVIEW</b>${esc(VIS[a.vis].prev)}</div><button class="btn btn-primary" style="margin-top:14px" data-act="close">Done</button>`;
+  } else if(sh.type==='discard'){
+    body=`<h2 class="h-lg">Discard this assignment?</h2><p class="sub" style="font-size:13.5px;line-height:1.5;margin:6px 0 16px">You haven't saved "${esc(S.draft.title||S.draft.course)}" yet. Going back will lose what you typed.</p><div class="stack"><button class="btn btn-primary" data-act="close">Keep editing</button><button class="btn btn-ghost" style="color:var(--danger)" data-act="discard">Discard</button></div>`;
   } else if(sh.type==='end'){
     body=`<h2 class="h-lg">End this session?</h2><p class="sub" style="font-size:13.5px;line-height:1.5;margin:6px 0 16px">Your step stays as it is. Nothing resets, and no one is told.</p><div class="stack"><button class="btn btn-primary" data-act="endsession">End session</button><button class="btn btn-ghost" data-act="close">Keep going</button></div>`;
   } else if(sh.type==='leave'){
@@ -559,7 +567,7 @@ function render(scrollTop){
   document.getElementById('f-leave').disabled = !inSession;
   document.getElementById('f-skip').disabled = !inSession;
   document.getElementById('f-dev').disabled = !(A('pitch').suggestion && !A('pitch').devStarted);
-  const ch=A('rawls').challenge; document.getElementById('f-accept').disabled = document.getElementById('f-decline').disabled = !(ch && ch.status==='waiting');
+  const ch=A(S.chAid).challenge; document.getElementById('f-accept').disabled = document.getElementById('f-decline').disabled = !(ch && ch.status==='waiting');
 }
 
 /* ===================== timer ===================== */
@@ -574,7 +582,7 @@ function startWork(){
 }
 const actions={
   start(){ S.screen='home'; S.tab='home'; S.stack=[]; render(true); },
-  back, tab:(el)=>tab(el.dataset.tab),
+  back:()=>back(false), discard(){ S.sheet=null; back(true); }, tab:(el)=>tab(el.dataset.tab),
   open:(el)=>go('assignment',{current:el.dataset.id}),
   add(){ S.draft={step:1,title:'',course:'',due:'Wed, Mar 19',first:'',helper:null,steps:[],vis:S.defaultVis,detail:''}; go('add'); },
   due:(el)=>{ S.draft.due=el.dataset.v; render(false); },
@@ -605,19 +613,19 @@ const actions={
   resume(){ S.session.running=true; S.screen='session'; render(true); startTick(); },
   stopnow(){ S.session=null; clearInterval(tick); S.screen='assignment'; render(true); toast('Stopped for now. Nothing reset.','info'); },
   toassign(){ S.stack=[]; S.screen='assignment'; render(true); },
-  toassignrawls(){ S.current='rawls'; S.stack=[{screen:'home'}]; S.screen='assignment'; S.tab='home'; render(true); },
+  toassignrawls(){ S.current=S.chAid; S.stack=[{screen:'home'}]; S.screen='assignment'; S.tab='home'; render(true); },
   suggest(){ S.sheet={type:'suggest',text:''}; render(false); document.getElementById('f-sugg').focus(); },
   fillsugg:(el)=>{ S.sheet.text=el.dataset.v; render(false); },
   sendsugg(){ const a=A(S.current); a.suggestion=S.sheet.text.trim(); S.sheet=null; render(false); toast('Suggestion sent to Dev, Lena, and Chris.','send'); },
   smaller(){ S.sheet={type:'smaller'}; render(false); },
   usesmaller(){ const a=A(S.current); const n=nextStep(a); a.steps.splice(a.steps.indexOf(n),0,{t:S.sheet.small,k:n.k,m:10,d:false}); S.sheet=null; render(false); toast('Added a 10-minute step before "'+n.t+'".','shrink'); },
-  challenge(){ S.challengeDraft={friend:'Alex Chen',goal:'First to 50% of steps by Thu'}; S.current='rawls'; go('challenge'); },
+  challenge(){ S.challengeDraft={friend:'Alex Chen',goal:'First to 50% of steps by Thu'}; go('challenge'); },
   pickfriend:(el)=>{ S.challengeDraft.friend=el.dataset.v; render(false); },
   pickgoal:(el)=>{ S.challengeDraft.goal=el.dataset.v; render(false); },
-  sendchallenge(){ A('rawls').challenge={...S.challengeDraft,status:'waiting',them:0}; S.screen='challengeView'; S.stack=[{screen:'assignment',current:'rawls'}]; render(true); toast('Challenge sent to '+S.challengeDraft.friend.split(' ')[0]+'.','send'); },
+  sendchallenge(){ S.chAid=S.current; A(S.chAid).challenge={...S.challengeDraft,status:'waiting',them:0}; S.screen='challengeView'; S.stack=[{screen:'assignment',current:S.chAid}]; render(true); toast('Challenge sent to '+S.challengeDraft.friend.split(' ')[0]+'.','send'); },
   openchallenge(){ go('challengeView'); },
   leaveask(){ S.sheet={type:'leave'}; render(false); },
-  leavechallenge(){ A('rawls').challenge=null; S.sheet=null; S.current='rawls'; S.stack=[{screen:'home'}]; S.screen='assignment'; render(true); toast('You left the challenge.','info'); },
+  leavechallenge(){ A(S.chAid).challenge=null; S.sheet=null; S.current=S.chAid; S.stack=[{screen:'home'}]; S.screen='assignment'; render(true); toast('You left the challenge.','info'); },
   cheer:(el)=>{ const f=S.friends.find(x=>x.id===el.dataset.id); if(f.cheered) return; f.cheered=true; render(false); toast('High-five sent to '+f.n.split(' ')[0]+'.','hand'); },
   setdefault:(el)=>{ S.defaultVis=el.dataset.v; render(false); toast('New assignments will start as: '+VIS[el.dataset.v].t+'.','lock'); }
 };
@@ -633,6 +641,7 @@ document.addEventListener('input',e=>{
   if(t.dataset.bindstep!==undefined){ S.draft.steps[+t.dataset.bindstep].t=t.value; }
   if(t.dataset.bindsheet){ S.sheet[t.dataset.bindsheet]=t.value; const b=document.querySelector('[data-act=sendsugg]'); if(b) b.disabled=!t.value.trim(); }
 });
+document.addEventListener('change',e=>{ if(e.target.id==='f-date' && e.target.value && S.draft){ S.draft.due=new Date(e.target.value+'T12:00').toLocaleDateString('en-US',{weekday:'short',month:'short',day:'numeric'}); render(false); } });
 document.addEventListener('keydown',e=>{ if(e.key==='Escape' && S.sheet){ S.sheet=null; render(false);} });
 
 /* ===================== facilitator ===================== */
@@ -645,8 +654,8 @@ function facilitator(k){
   if(k==='leave' && S.screen==='session'){ S.session.running=false; S.sheet=null; S.screen='welcomeBack'; render(true); return; }
   if(k==='skip' && S.session){ S.session.left=Math.max(1,S.session.left-300); render(false); return; }
   if(k==='devstarts'){ const a=A('pitch'); a.devStarted=true; a.members[1].p=33; a.steps[1].who='Dev'; render(false); toast('Dev checked off "Draft 1 slide each".','check'); return; }
-  if(k==='accept'){ const c=A('rawls').challenge; c.status='on'; c.them=20; render(false); toast('Alex accepted. You both race on your own steps.','trophy'); return; }
-  if(k==='decline'){ const c=A('rawls').challenge; c.status='declined'; render(false); return; }
+  if(k==='accept'){ const c=A(S.chAid).challenge; c.status='on'; c.them=20; render(false); toast('Alex accepted. You both race on your own steps.','trophy'); return; }
+  if(k==='decline'){ const c=A(S.chAid).challenge; c.status='declined'; render(false); return; }
 }
 render(true);
 </script>
