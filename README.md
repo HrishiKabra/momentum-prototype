@@ -1,6 +1,6 @@
 # Momentum: high-fidelity prototype
 
-Interactive prototype for CMPS 4330 (Human-Computer Interaction), Tulane University, Fall 2026, Team 5.
+Interactive prototype for CMPS 4330 (Human-Computer Interaction), Tulane University, Fall 2026, Team 7. This is the final version, revised after the heuristic evaluation and user testing.
 
 **Open it:** https://hrishikabra.me/momentum-prototype/
 

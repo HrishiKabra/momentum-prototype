@@ -140,6 +140,11 @@ input.invalid{border:1.5px dashed var(--danger)}
 .sugg textarea{flex:1;border:0;padding:2px 2px;font-size:14px;line-height:1.35;border-radius:6px;min-height:0;background:transparent}
 .sugg .min{font-size:12px;color:var(--muted);white-space:nowrap}
 .xbtn{border:0;background:none;width:32px;height:32px;border-radius:8px;color:#8A8EA0;font-size:18px}
+.gwrap{background:#fff;border:1px solid var(--line);border-radius:18px}
+.gwrap .acard{border:0}
+.gwrap .gact{margin:0 14px 13px;width:calc(100% - 28px);min-height:42px;font-size:14px}
+.opt{display:block;width:100%;text-align:left;background:#fff;border:1px solid #D9D3F2;border-radius:12px;padding:11px 14px;font-size:14.5px;font-weight:600;color:var(--ink)}
+.opt small{display:block;font-weight:500;font-size:12px;color:var(--muted);margin-top:2px}
 .helper{border:1px dashed #BDB4E8;background:var(--lav2);border-radius:16px;padding:14px}
 .helper .hd{display:flex;gap:8px;align-items:center;font-size:11px;font-weight:800;letter-spacing:.1em;color:var(--purpleT);margin-bottom:8px}
 .helper .hd svg{width:16px;height:16px}
@@ -217,10 +222,10 @@ input.invalid{border:1.5px dashed var(--danger)}
 
   <aside class="panel" aria-label="Facilitator controls">
     <h2>Facilitator controls</h2>
-    <p>Momentum prototype for CMPS 4330, Team 5. These buttons sit outside the phone and stand in for things a real app would detect or receive (Wizard of Oz). Participants should not use them.</p>
+    <p>Momentum prototype for CMPS 4330, Team 7. Final version, revised after user testing. These buttons sit outside the phone and stand in for things a real app would detect or receive (Wizard of Oz). Participants should not use them.</p>
     <h3>Start a task</h3>
     <button class="pbtn" data-fac="task1">Task 1: Start an avoided essay<small>Home screen; add "Essay" for HIST 2110</small></button>
-    <button class="pbtn" data-fac="task2">Task 2: Nudge a stalled group<small>Opens the MKTG 3010 group pitch</small></button>
+    <button class="pbtn" data-fac="task2">Task 2: Nudge a stalled group<small>Home screen; the MKTG 3010 group pitch is stalled</small></button>
     <button class="pbtn" data-fac="task3">Task 3: Stop reading, start writing<small>Opens the PHIL 3050 reading response</small></button>
     <h3>Simulate events</h3>
     <button class="pbtn" data-fac="leave" id="f-leave">Student leaves the app<small>Only during a focus session</small></button>
@@ -326,15 +331,17 @@ function welcome(){
 function acard(a){
   const d=pctOf(delivSteps(a)); const p=pctOf(prepSteps(a));
   let status='', color='';
-  if(a.group){ const started=a.members.some(m=>m.p>0); status = started? `${a.members.filter(m=>m.p>0).length} of 3 members started` : 'No one has started yet'; color = started? 'var(--mintD)':'var(--sandT)'; }
+  if(a.group){ const started=a.members.some(m=>m.p>0); status = started? `${a.members.filter(m=>m.p>0).length} of 3 members started` : a.suggestion? 'Suggestion sent · waiting for the group' : 'No one has started yet'; color = started? 'var(--mintD)':'var(--sandT)'; }
   else if(p===100 && d===0){ status='Prep done · Next: '+nextStep(a).t.toLowerCase(); color='var(--purple)'; }
   else { const n=nextStep(a); status = n? 'Next: '+n.t.toLowerCase() : 'All steps done'; color='var(--ink2)'; }
   const bar = a.badge==='b-mint'?'mint':a.badge==='b-peach'?'peach':'';
-  return `<button class="acard" data-act="open" data-id="${a.id}" aria-label="${esc(a.title)}, ${esc(a.course)}, ${a.dueRel}, ${d} percent of deliverable done">
+  const card = `<button class="acard" data-act="open" data-id="${a.id}" aria-label="${esc(a.title)}, ${esc(a.course)}, ${a.dueRel}, ${d} percent of deliverable done">
     <span class="badge ${a.badge}">${esc(a.course.split(' ')[0])}</span>
     <span style="flex:1;min-width:0"><span class="t" style="display:block">${esc(a.title)}</span><span class="m" style="display:block">${esc(a.course)} · ${esc(a.due)}${a.vis==='private'?' · Only me':''}</span>
     <span class="bar ${bar}" style="display:block"><i style="width:${d}%"></i></span><span class="s" style="display:block;color:${color}">${esc(status)}</span></span>
     <span class="pct">${d}%</span>${I.chev}</button>`;
+  if(a.group && !a.suggestion && !a.members.some(m=>m.p>0)) return `<div class="gwrap">${card}<button class="btn btn-soft gact" data-act="suggesthome" data-id="${a.id}">${I.send.replace('<svg','<svg width="16" height="16"')} Suggest a first task</button></div>`;
+  return card;
 }
 
 function home(){
@@ -409,14 +416,25 @@ function assignment(){
    ${a.group && !a.suggestion ? `<button class="btn btn-primary" data-act="suggest">Suggest a first task</button><button class="btn btn-ghost" data-act="work" ${n?'':'disabled'}>Start working on next step</button>`
      : `<button class="btn btn-primary" data-act="work" ${n?'':'disabled'}>${I.play.replace('<svg','<svg width="18" height="18"')} Start working on next step</button>
         ${n?`<button class="btn btn-ghost" data-act="smaller">${I.shrink.replace('<svg','<svg width="18" height="18"')} Make the next step smaller</button>`:''}`}
-   ${!a.group?`<button class="btn-text" data-act="challenge">Challenge a friend on this</button>`:''}
+   ${!a.group && a.vis!=='private'?`<button class="btn-text" data-act="challenge">Challenge a friend on this</button>`:''}
   </div>`;
 }
 
 /* ---------- add assignment (3 steps) ---------- */
 function isVague(t){ const w=t.trim().split(/\s+/).filter(Boolean); return w.length<2 || /^(essay|paper|project|report|hw|homework|assignment|reading|lab)s?$/i.test(t.trim()); }
+const HELPER_OPTS=[
+  {t:'Argue a position',s:'e.g. "What caused WWI?"'},
+  {t:'Analyze a text or source',s:'e.g. close-read a speech or a poem'},
+  {t:'Compare two things',s:'e.g. two theories, two cases'},
+  {t:'Respond to a reading',s:'e.g. a short reaction or reflection'}];
 function suggestFor(title, detail){
-  const text=(title+' '+(detail||'')).toLowerCase();
+  const text=(title+' '+(detail||'')).toLowerCase(); const dt=(detail||'').toLowerCase();
+  if(/analy[sz]|close-read|source/.test(dt)) return [
+    {t:'Reread the source and mark 3 key moments',k:'prep',m:15},{t:'Write one sentence on what each moment shows',k:'deliv',m:15},{t:'Turn those into a one-line claim',k:'deliv',m:10},{t:'Outline 3 paragraphs, one per moment',k:'deliv',m:25}];
+  if(/compar/.test(dt)) return [
+    {t:'List 3 similarities and 3 differences',k:'prep',m:15},{t:'Pick the difference that matters most',k:'deliv',m:10},{t:'Write a one-line thesis about it',k:'deliv',m:10},{t:'Outline the comparison, point by point',k:'deliv',m:25}];
+  if(/respond|reflect|reaction/.test(dt)) return [
+    {t:'Note the 2 passages that stuck with you',k:'prep',m:10},{t:'Write 3 sentences on why',k:'deliv',m:15},{t:'Draft the response',k:'deliv',m:25},{t:'Read it once and submit',k:'deliv',m:10}];
   if(/essay|paper|argu|thesis|wwi|war|history/.test(text)) return [
     {t:'Reread the prompt and underline the question',k:'prep',m:10},{t:'List 3 possible arguments',k:'deliv',m:15},{t:'Pick one and write a one-line thesis',k:'deliv',m:10},{t:'Outline 3 body paragraphs',k:'deliv',m:25}];
   if(/lab|report|data|experiment/.test(text)) return [
@@ -440,9 +458,11 @@ function add(){
   if(st===2){
     let helper='';
     if(d.helper==='loading') helper=`<div class="helper"><div class="hd">${I.spark} STEP HELPER</div><div class="loading"><span class="dots"><i></i><i></i><i></i></span>Reading your assignment…</div></div>`;
-    else if(d.helper==='ask') helper=`<div class="helper"><div class="hd">${I.spark} STEP HELPER</div><p style="margin:0 0 10px;font-size:14px;line-height:1.45">I can't suggest steps from "<b>${esc(d.title)}</b>" alone. What does the prompt ask you to do?</p>
-       <textarea id="f-detail" data-bind="detail" placeholder="e.g. argue what caused WWI in 1,500 words" aria-label="What the prompt asks">${esc(d.detail||'')}</textarea>
-       <div class="row" style="margin-top:10px"><button class="btn btn-primary" style="min-height:44px;font-size:14px;flex:1" data-act="helper">Try again</button><button class="btn btn-ghost" style="min-height:44px;font-size:14px;flex:1" data-act="skiphelper">I'll write my own</button></div></div>`;
+    else if(d.helper==='ask') helper=`<div class="helper"><div class="hd">${I.spark} STEP HELPER</div><p style="margin:0 0 10px;font-size:14px;line-height:1.45">What does "<b>${esc(d.title)}</b>" ask you to do? Tap the closest one.</p>
+       <div class="stack" style="--g:8px" role="group" aria-label="What the prompt asks">${HELPER_OPTS.map((o,i)=>`<button class="opt" data-act="helperopt" data-i="${i}">${o.t}<small>${o.s}</small></button>`).join('')}</div>
+       ${d.typing?`<textarea id="f-detail" style="margin-top:10px" data-bind="detail" placeholder="e.g. argue what caused WWI in 1,500 words" aria-label="What the prompt asks">${esc(d.detail||'')}</textarea><div class="row" style="margin-top:10px"><button class="btn btn-primary" style="min-height:44px;font-size:14px;flex:1" data-act="helper">Suggest steps</button></div>`
+         :`<div class="row" style="margin-top:8px;justify-content:space-between"><button class="btn-text" style="font-size:13.5px" data-act="typehelper">Something else? Type it</button><button class="btn-text" style="font-size:13.5px;color:var(--ink2)" data-act="skiphelper">I'll write my own</button></div>`}
+       <p class="sub" style="font-size:12px;margin-top:6px">${I.lock.replace('<svg','<svg width="12" height="12" style="vertical-align:-1px"')} Only you see this. It's used to suggest steps.</p></div>`;
     else if(d.helper==='done') helper=`<div class="helper"><div class="hd">${I.spark} SUGGESTED STEPS · EDIT ANYTHING</div><div class="stack" style="--g:8px">${d.steps.map((s,i)=>`<div class="sugg"><button class="tag ${s.k==='prep'?'prep':'deliv'}" data-act="flipkind" data-i="${i}" aria-label="Type: ${s.k==='prep'?'Prep':'Deliverable'}. Tap to switch">${s.k==='prep'?'PREP':'DELIVERABLE'}</button><textarea rows="${Math.min(3,Math.ceil(s.t.length/16))}" data-bindstep="${i}" aria-label="Step ${i+1}">${esc(s.t)}</textarea><span class="min">${s.m}m</span><button class="xbtn" data-act="rmstep" data-i="${i}" aria-label="Remove step ${i+1}">×</button></div>`).join('')}</div>
        <p class="sub" style="font-size:12px;margin-top:10px">Tap a tag to switch Prep and Deliverable. Prep, like reading, is tracked separately so it can't hide a deliverable falling behind.</p></div>`;
     else helper=`<button class="btn btn-soft" data-act="helper">${I.spark.replace('<svg','<svg width="18" height="18"')} Suggest steps for me</button>`;
@@ -538,7 +558,7 @@ function sheetHTML(){
   } else if(sh.type==='vis'){
     const a=A(S.current);
     if(a.group){ body=`<h2 class="h-lg">Shared with group</h2><p class="sub" style="font-size:13.5px;line-height:1.5;margin:6px 0 16px">Group assignments show each member's progress to the group only, so a stalled project shows up early. Friends outside the group see nothing.</p><button class="btn btn-ghost" data-act="close">Got it</button>`; }
-    else body=`<h2 class="h-lg">Who can see this?</h2><div class="stack" style="margin-top:12px" role="radiogroup">${['private','status','full'].map(k=>`<button class="radio" role="radio" aria-checked="${a.vis===k}" data-act="changevis" data-v="${k}"><span class="dot"></span><span><span class="t">${VIS[k].t}</span><div class="d">${VIS[k].d}</div></span></button>`).join('')}</div><div class="preview" style="margin-top:12px"><b>PREVIEW</b>${esc(VIS[a.vis].prev)}</div><button class="btn btn-primary" style="margin-top:14px" data-act="close">Done</button>`;
+    else body=`<h2 class="h-lg">Who can see this?</h2><div class="stack" style="margin-top:12px" role="radiogroup">${['private','status','full'].map(k=>`<button class="radio" role="radio" aria-checked="${a.vis===k}" data-act="changevis" data-v="${k}"><span class="dot"></span><span><span class="t">${VIS[k].t}</span><div class="d">${VIS[k].d}</div></span></button>`).join('')}</div><div class="preview" style="margin-top:12px"><b>PREVIEW</b>${esc(VIS[a.vis].prev)}</div><p class="sub" style="font-size:12.5px;margin-top:10px">${a.vis==='private'?'Challenges stay off while this is Only me.':'You can now challenge a friend on this assignment. It shares only your percentage.'}</p><button class="btn btn-primary" style="margin-top:14px" data-act="close">Done</button>`;
   } else if(sh.type==='discard'){
     body=`<h2 class="h-lg">Discard this assignment?</h2><p class="sub" style="font-size:13.5px;line-height:1.5;margin:6px 0 16px">You haven't saved "${esc(S.draft.title||S.draft.course)}" yet. Going back will lose what you typed.</p><div class="stack"><button class="btn btn-primary" data-act="close">Keep editing</button><button class="btn btn-ghost" style="color:var(--danger)" data-act="discard">Discard</button></div>`;
   } else if(sh.type==='end'){
@@ -589,6 +609,9 @@ const actions={
   add1(){ const d=S.draft; if(!d.title.trim()){ d.tried=true; render(false); document.getElementById('f-title').focus(); return; } d.step=2; render(true); },
   helper(){ const d=S.draft; const askFirst = isVague(d.title) && !d.detail.trim(); d.helper='loading'; render(false);
     setTimeout(()=>{ if(S.draft!==d) return; if(askFirst){ d.helper='ask'; } else { d.helper='done'; d.steps=suggestFor(d.title,d.detail).map(s=>({...s})); if(!d.first.trim()) d.first=d.steps[0].t; } render(false); }, 1100); },
+  helperopt:(el)=>{ S.draft.detail=HELPER_OPTS[+el.dataset.i].t; actions.helper(); },
+  typehelper(){ S.draft.typing=true; render(false); const t=document.getElementById('f-detail'); if(t) t.focus(); },
+  suggesthome:(el)=>{ S.current=el.dataset.id; S.sheet={type:'suggest',text:''}; render(false); const t=document.getElementById('f-sugg'); if(t) t.focus(); },
   skiphelper(){ S.draft.helper=null; render(false); document.getElementById('f-first').focus(); },
   flipkind:(el)=>{ const s=S.draft.steps[+el.dataset.i]; s.k = s.k==='prep'?'deliv':'prep'; render(false); },
   rmstep:(el)=>{ S.draft.steps.splice(+el.dataset.i,1); if(!S.draft.steps.length) S.draft.helper=null; render(false); },
@@ -649,7 +672,7 @@ function facilitator(k){
   if(k.startsWith('task')){ S.toast=null; }
   if(k==='reset'){ clearInterval(tick); S=freshState(); render(true); return; }
   if(k==='task1'){ clearInterval(tick); S.session=null; S.screen='home'; S.tab='home'; S.stack=[]; S.sheet=null; render(true); return; }
-  if(k==='task2'){ clearInterval(tick); S.session=null; S.tab='home'; S.stack=[{screen:'home'}]; S.current='pitch'; S.screen='assignment'; S.sheet=null; render(true); return; }
+  if(k==='task2'){ clearInterval(tick); S.session=null; S.tab='home'; S.stack=[]; S.current=null; S.screen='home'; S.sheet=null; render(true); return; }
   if(k==='task3'){ clearInterval(tick); S.session=null; S.tab='home'; S.stack=[{screen:'home'}]; S.current='rawls'; S.screen='assignment'; S.sheet=null; render(true); return; }
   if(k==='leave' && S.screen==='session'){ S.session.running=false; S.sheet=null; S.screen='welcomeBack'; render(true); return; }
   if(k==='skip' && S.session){ S.session.left=Math.max(1,S.session.left-300); render(false); return; }
