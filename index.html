@@ -225,7 +225,7 @@ input.invalid{border:1.5px dashed var(--danger)}
     <p>Momentum prototype for CMPS 4330, Team 7. Final version, revised after user testing. These buttons sit outside the phone and stand in for things a real app would detect or receive (Wizard of Oz). Participants should not use them.</p>
     <h3>Start a task</h3>
     <button class="pbtn" data-fac="task1">Task 1: Start an avoided essay<small>Home screen; add "Essay" for HIST 2110</small></button>
-    <button class="pbtn" data-fac="task2">Task 2: Nudge a stalled group<small>Home screen; the MKTG 3010 group pitch is stalled</small></button>
+    <button class="pbtn" data-fac="task2">Task 2: Nudge a stalled group<small>Opens the MKTG 3010 group pitch</small></button>
     <button class="pbtn" data-fac="task3">Task 3: Stop reading, start writing<small>Opens the PHIL 3050 reading response</small></button>
     <h3>Simulate events</h3>
     <button class="pbtn" data-fac="leave" id="f-leave">Student leaves the app<small>Only during a focus session</small></button>
@@ -340,7 +340,6 @@ function acard(a){
     <span style="flex:1;min-width:0"><span class="t" style="display:block">${esc(a.title)}</span><span class="m" style="display:block">${esc(a.course)} · ${esc(a.due)}${a.vis==='private'?' · Only me':''}</span>
     <span class="bar ${bar}" style="display:block"><i style="width:${d}%"></i></span><span class="s" style="display:block;color:${color}">${esc(status)}</span></span>
     <span class="pct">${d}%</span>${I.chev}</button>`;
-  if(a.group && !a.suggestion && !a.members.some(m=>m.p>0)) return `<div class="gwrap">${card}<button class="btn btn-soft gact" data-act="suggesthome" data-id="${a.id}">${I.send.replace('<svg','<svg width="16" height="16"')} Suggest a first task</button></div>`;
   return card;
 }
 
@@ -349,7 +348,8 @@ function home(){
   return `<div class="greet"><div><p class="kicker">Tuesday, March 11</p><h1 class="h-xl">Good evening</h1><p class="sub">What's one small thing we can start?</p></div><button class="avatar" data-act="tab" data-tab="profile" aria-label="Your profile">TR</button></div>
   <div class="momentum" style="margin-top:18px"><div class="ring" aria-hidden="true"><svg viewBox="0 0 76 76"><circle cx="38" cy="38" r="${r}" fill="#fff" stroke="#E4E0F2" stroke-width="8"/><circle cx="38" cy="38" r="${r}" fill="none" stroke="#6C5FA8" stroke-width="8" stroke-linecap="round" stroke-dasharray="${C}" stroke-dashoffset="${C*(1-done/all.length)}"/></svg><b>${done}<small>of ${all.length}</small></b></div>
   <div><p class="kicker">This week</p><p style="margin:4px 0 2px;font-size:17px;font-weight:600">You're moving forward</p><p class="sub" style="font-size:13px">${done} steps done across your assignments.</p></div></div>
-  <div class="between" style="margin:22px 0 10px"><div><h2 style="margin:0;font-size:20px;font-weight:600">Coming up</h2><p class="sub" style="font-size:13px">One step at a time</p></div><button class="chip" style="background:var(--lav);border:0;color:var(--purple);padding:9px 14px;font-size:14px" data-act="add">${I.plus} Add</button></div>
+  <div style="margin:22px 0 10px"><h2 style="margin:0;font-size:20px;font-weight:600">Coming up</h2><p class="sub" style="font-size:13px">One step at a time</p></div>
+  <button class="btn btn-soft" style="min-height:48px;margin-bottom:12px" data-act="add">${I.plus.replace('<svg','<svg width="18" height="18"')} Add an assignment</button>
   <div class="stack">${S.assignments.map(acard).join('')}</div>
   <div class="banner" style="margin-top:14px">${I.spark}<span><b>A gentle reminder.</b> Starting for just ten minutes still counts.</span></div>`;
 }
@@ -401,7 +401,7 @@ function assignment(){
   const visChip = `<button class="chip" data-act="vis" aria-label="Visibility: ${esc(VIS[a.vis].chip)}. Change">${a.group?I.people:I.lock} ${esc(VIS[a.vis].chip)}</button>`;
   const members = a.group? `<p class="secthead">GROUP PROGRESS</p><div class="card" style="padding:8px 14px">${a.members.map(m=>`<div class="member"><span class="av">${m.n[0]}</span><span class="nm">${m.n}</span>${m.pending?'<span class="pending">Hasn\'t joined yet · invite pending</span>':`<span class="bar"><i style="width:${m.p}%"></i></span><span class="p">${m.p}%</span>`}</div>`).join('')}</div>`:'';
   const idx = s=>a.steps.indexOf(s);
-  return `${topBar('', '')}
+  return `${topBar('', '<button class="btn-text" style="width:auto;min-height:40px;font-size:15px;padding:0 6px" data-act="editask" aria-label="Edit assignment details">Edit</button>')}
   <div class="between" style="margin-top:-8px"><p class="kicker">${esc(a.course)}</p>${visChip}</div>
   <h1 class="h-lg" style="margin-top:6px">${esc(a.title)}${a.group?' <span class="sub" style="font-size:15px;font-weight:500">(group)</span>':''}</h1>
   <p class="sub row" style="gap:6px;font-size:13px">${I.clock} ${esc(a.due)} · ${esc(a.dueRel)}</p>
@@ -412,7 +412,8 @@ function assignment(){
   <div style="margin-top:12px">${banner}</div>
   ${prep.length?`<p class="secthead">PREP</p><div class="steplist">${prep.map(s=>stepRow(a,s,idx(s),n)).join('')}</div>`:''}
   <p class="secthead">DELIVERABLE</p><div class="steplist">${del.map(s=>stepRow(a,s,idx(s),n)).join('')}</div>
-  <div class="stack" style="margin-top:18px">
+  <button class="btn-text" style="margin-top:4px;font-size:14.5px" data-act="addstepask">${I.plus.replace('<svg','<svg width="16" height="16" style="vertical-align:-3px"')} Add a step</button>
+  <div class="stack" style="margin-top:10px">
    ${a.group && !a.suggestion ? `<button class="btn btn-primary" data-act="suggest">Suggest a first task</button><button class="btn btn-ghost" data-act="work" ${n?'':'disabled'}>Start working on next step</button>`
      : `<button class="btn btn-primary" data-act="work" ${n?'':'disabled'}>${I.play.replace('<svg','<svg width="18" height="18"')} Start working on next step</button>
         ${n?`<button class="btn btn-ghost" data-act="smaller">${I.shrink.replace('<svg','<svg width="18" height="18"')} Make the next step smaller</button>`:''}`}
@@ -474,9 +475,10 @@ function add(){
     <div style="margin-top:20px"><button class="btn btn-primary" data-act="add2" ${ok?'':'disabled'}>Next: who can see this?</button>${ok?'':'<p class="sub" style="font-size:12px;text-align:center;margin-top:8px">Write one step, or ask the helper.</p>'}</div>`;
   }
   // st===3
-  return `${topBar('Who can see this?')}${prog}<p class="sub" style="font-size:12.5px;margin-bottom:12px">3 of 3 · You can change this any time from the assignment.</p>
+  return `${topBar('Who can see this?')}${prog}<p class="sub" style="font-size:12.5px;margin-bottom:12px">3 of 3 · Visibility</p>
   <div class="stack" role="radiogroup" aria-label="Visibility">${['private','status','full'].map(k=>`<button class="radio" role="radio" aria-checked="${d.vis===k}" data-act="pickvis" data-v="${k}"><span class="dot"></span><span><span class="t">${VIS[k].t}</span>${k===S.defaultVis?'<span class="default">DEFAULT</span>':''}<div class="d">${VIS[k].d}</div></span></button>`).join('')}</div>
   <div class="preview" style="margin-top:14px" aria-live="polite"><b>PREVIEW</b>${esc(VIS[d.vis].prev)}</div>
+  <div class="banner lav" style="margin-top:12px">${I.lock}<span><b>Not sure?</b> Keep Only me. You can change who sees this any time from the assignment.</span></div>
   <div style="margin-top:20px"><button class="btn btn-primary" data-act="save">Save assignment</button></div>`;
 }
 
@@ -563,6 +565,20 @@ function sheetHTML(){
     body=`<h2 class="h-lg">Discard this assignment?</h2><p class="sub" style="font-size:13.5px;line-height:1.5;margin:6px 0 16px">You haven't saved "${esc(S.draft.title||S.draft.course)}" yet. Going back will lose what you typed.</p><div class="stack"><button class="btn btn-primary" data-act="close">Keep editing</button><button class="btn btn-ghost" style="color:var(--danger)" data-act="discard">Discard</button></div>`;
   } else if(sh.type==='end'){
     body=`<h2 class="h-lg">End this session?</h2><p class="sub" style="font-size:13.5px;line-height:1.5;margin:6px 0 16px">Your step stays as it is. Nothing resets, and no one is told.</p><div class="stack"><button class="btn btn-primary" data-act="endsession">End session</button><button class="btn btn-ghost" data-act="close">Keep going</button></div>`;
+  } else if(sh.type==='edit'){
+    const err = sh.tried && !(sh.title||'').trim();
+    body=`<h2 class="h-lg">Edit details</h2><div class="stack" style="margin-top:12px">
+    <div class="field"><label for="f-etitle">Assignment title</label><input id="f-etitle" type="text" class="${err?'invalid':''}" value="${esc(sh.title)}" data-bindsheet="title" aria-invalid="${err}" ${err?'aria-describedby="e-etitle"':''}>${err?'<p class="err" id="e-etitle">The title can\'t be empty.</p>':''}</div>
+    <div class="field"><label for="f-ecourse">Course</label><input id="f-ecourse" type="text" value="${esc(sh.course)}" data-bindsheet="course"></div>
+    <div class="field"><label for="f-edate">Due date</label><input type="date" id="f-edate" min="2026-03-11"><p class="hint">Now: ${esc(sh.due)}</p></div></div>
+    <p class="sub" style="font-size:12.5px;margin:10px 0 14px">To change who can see it, use the chip at the top of the assignment.</p>
+    <div class="stack"><button class="btn btn-primary" data-act="saveedit">Save changes</button><button class="btn btn-ghost" data-act="close">Cancel</button></div>`;
+  } else if(sh.type==='addstep'){
+    const t=sh.text||'';
+    body=`<h2 class="h-lg">Add a step</h2><p class="sub" style="font-size:13px;margin-bottom:12px">Keep it small: something you could do in under 30 minutes.</p>
+    <textarea id="f-newstep" data-bindsheet="text" placeholder="e.g. Add the bibliography" aria-label="New step">${esc(t)}</textarea>
+    <div class="row" role="radiogroup" aria-label="Step type" style="gap:8px;margin:12px 0 16px">${['prep','deliv'].map(k=>`<button class="chip" role="radio" aria-checked="${sh.k===k}" style="padding:9px 14px;font-size:13.5px;${sh.k===k?'background:var(--lav);border-color:#C9C1F0;color:var(--purple)':''}" data-act="stepkind" data-v="${k}">${k==='prep'?'Prep':'Deliverable'}</button>`).join('')}</div>
+    <button class="btn btn-primary" data-act="addstep" ${t.trim()?'':'disabled'}>Add step</button>`;
   } else if(sh.type==='leave'){
     body=`<h2 class="h-lg">Leave the challenge?</h2><p class="sub" style="font-size:13.5px;line-height:1.5;margin:6px 0 16px">Your friend sees "Challenge ended". No score is kept.</p><div class="stack"><button class="btn btn-primary" data-act="leavechallenge">Leave</button><button class="btn btn-ghost" data-act="close">Stay in</button></div>`;
   }
@@ -612,6 +628,15 @@ const actions={
   helperopt:(el)=>{ S.draft.detail=HELPER_OPTS[+el.dataset.i].t; actions.helper(); },
   typehelper(){ S.draft.typing=true; render(false); const t=document.getElementById('f-detail'); if(t) t.focus(); },
   suggesthome:(el)=>{ S.current=el.dataset.id; S.sheet={type:'suggest',text:''}; render(false); const t=document.getElementById('f-sugg'); if(t) t.focus(); },
+  editask(){ const a=A(S.current); S.sheet={type:'edit',title:a.title,course:a.course,due:a.due}; render(false); },
+  saveedit(){ const sh=S.sheet, a=A(S.current); if(!(sh.title||'').trim()){ sh.tried=true; render(false); return; }
+    a.title=sh.title.trim(); a.course=(sh.course||'').trim()||'No course'; if(sh.due!==a.due){ a.due=sh.due; a.dueRel='Due '+sh.due.split(',')[0]; }
+    S.sheet=null; render(false); toast('Saved. Due '+a.due+'.','check'); },
+  addstepask(){ S.sheet={type:'addstep',text:'',k:'deliv'}; render(false); const t=document.getElementById('f-newstep'); if(t) t.focus(); },
+  stepkind:(el)=>{ S.sheet.k=el.dataset.v; render(false); },
+  addstep(){ const a=A(S.current), sh=S.sheet; const st={t:sh.text.trim(),k:sh.k,m:20,d:false};
+    if(sh.k==='prep'){ let li=-1; a.steps.forEach((x,i)=>{ if(x.k==='prep') li=i; }); a.steps.splice(li+1,0,st); } else a.steps.push(st);
+    if(a.group) a.members[0].p=pctOf(a.steps); S.sheet=null; render(false); toast('Added "'+st.t+'".','plus'); },
   skiphelper(){ S.draft.helper=null; render(false); document.getElementById('f-first').focus(); },
   flipkind:(el)=>{ const s=S.draft.steps[+el.dataset.i]; s.k = s.k==='prep'?'deliv':'prep'; render(false); },
   rmstep:(el)=>{ S.draft.steps.splice(+el.dataset.i,1); if(!S.draft.steps.length) S.draft.helper=null; render(false); },
@@ -662,9 +687,9 @@ document.addEventListener('input',e=>{
   if(t.dataset.bind){ S.draft[t.dataset.bind]=t.value; if(t.dataset.bind==='title' && S.draft.tried && t.value.trim()){ S.draft.tried=false; t.classList.remove('invalid'); const er=document.getElementById('e-title'); if(er) er.remove(); }
     if(t.dataset.bind==='first'){ const b=document.querySelector('[data-act=add2]'); if(b){ const ok=t.value.trim()||(S.draft.helper==='done'&&S.draft.steps.length); b.disabled=!ok; } } }
   if(t.dataset.bindstep!==undefined){ S.draft.steps[+t.dataset.bindstep].t=t.value; }
-  if(t.dataset.bindsheet){ S.sheet[t.dataset.bindsheet]=t.value; const b=document.querySelector('[data-act=sendsugg]'); if(b) b.disabled=!t.value.trim(); }
+  if(t.dataset.bindsheet){ S.sheet[t.dataset.bindsheet]=t.value; const b=document.querySelector('[data-act=sendsugg],[data-act=addstep]'); if(b) b.disabled=!t.value.trim(); }
 });
-document.addEventListener('change',e=>{ if(e.target.id==='f-date' && e.target.value && S.draft){ S.draft.due=new Date(e.target.value+'T12:00').toLocaleDateString('en-US',{weekday:'short',month:'short',day:'numeric'}); render(false); } });
+document.addEventListener('change',e=>{ if(e.target.id==='f-edate' && e.target.value && S.sheet){ S.sheet.due=new Date(e.target.value+'T12:00').toLocaleDateString('en-US',{weekday:'short',month:'short',day:'numeric'}); render(false); return; } if(e.target.id==='f-date' && e.target.value && S.draft){ S.draft.due=new Date(e.target.value+'T12:00').toLocaleDateString('en-US',{weekday:'short',month:'short',day:'numeric'}); render(false); } });
 document.addEventListener('keydown',e=>{ if(e.key==='Escape' && S.sheet){ S.sheet=null; render(false);} });
 
 /* ===================== facilitator ===================== */
@@ -672,7 +697,7 @@ function facilitator(k){
   if(k.startsWith('task')){ S.toast=null; }
   if(k==='reset'){ clearInterval(tick); S=freshState(); render(true); return; }
   if(k==='task1'){ clearInterval(tick); S.session=null; S.screen='home'; S.tab='home'; S.stack=[]; S.sheet=null; render(true); return; }
-  if(k==='task2'){ clearInterval(tick); S.session=null; S.tab='home'; S.stack=[]; S.current=null; S.screen='home'; S.sheet=null; render(true); return; }
+  if(k==='task2'){ clearInterval(tick); S.session=null; S.tab='home'; S.stack=[{screen:'home'}]; S.current='pitch'; S.screen='assignment'; S.sheet=null; render(true); return; }
   if(k==='task3'){ clearInterval(tick); S.session=null; S.tab='home'; S.stack=[{screen:'home'}]; S.current='rawls'; S.screen='assignment'; S.sheet=null; render(true); return; }
   if(k==='leave' && S.screen==='session'){ S.session.running=false; S.sheet=null; S.screen='welcomeBack'; render(true); return; }
   if(k==='skip' && S.session){ S.session.left=Math.max(1,S.session.left-300); render(false); return; }
